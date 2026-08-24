@@ -6,6 +6,8 @@ import AreaKanbanBacklog from './components/AreaKanbanBacklog';
 import UserWorkCalendar from './components/UserWorkCalendar';
 import TeamDirectoryNotes from './components/TeamDirectoryNotes';
 import AdminDashboardView from './components/AdminDashboardView';
+import AdminObjectivesView from './components/AdminObjectivesView';
+import UserObjectivesKanban from './components/UserObjectivesKanban';
 
 export default function App() {
   const initialPath = window.location.pathname.replace('/', '') || 'impositiva';
@@ -14,7 +16,7 @@ export default function App() {
     ['impositiva', 'laboral', 'contable'].includes(initialPath) ? initialPath : 'impositiva'
   );
 
-  const [activeSubTab, setActiveSubTab] = useState('hours'); // 'hours', 'kanban', 'calendar', 'team', 'admin'
+  const [activeSubTab, setActiveSubTab] = useState('hours'); // 'hours', 'objectives_user', 'kanban', 'calendar', 'team', 'objectives_admin', 'admin'
 
   const [profiles, setProfiles] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
@@ -35,14 +37,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Fetch initial profiles (13 Empleados mock)
+  // Fetch initial profiles
   useEffect(() => {
     fetch('/api/profiles')
       .then(res => res.json())
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
           setProfiles(data.profiles);
-          setCurrentUser(data.profiles[8] || data.profiles[0]); // Default Carlos Benítez or first
+          setCurrentUser(data.profiles[8] || data.profiles[0]); // Default Carlos Benítez
         }
       })
       .catch(err => console.error(err));
@@ -160,6 +162,12 @@ export default function App() {
             />
           )}
 
+          {activeSubTab === 'objectives_user' && (
+            <UserObjectivesKanban
+              currentUser={currentUser}
+            />
+          )}
+
           {activeSubTab === 'kanban' && (
             <AreaKanbanBacklog
               activeArea={activeArea}
@@ -179,6 +187,13 @@ export default function App() {
               activeArea={activeArea}
               profiles={profiles}
               onSaveNotes={handleSaveNotes}
+            />
+          )}
+
+          {activeSubTab === 'objectives_admin' && (
+            <AdminObjectivesView
+              profiles={profiles}
+              activeArea={activeArea}
             />
           )}
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, Clock, Users, CheckSquare, Calendar, ShieldCheck } from 'lucide-react';
+import { Layers, Clock, Users, CheckSquare, Calendar, ShieldCheck, Target } from 'lucide-react';
 import CustomDropdown from './CustomDropdown';
 import CustomUserSelector from './CustomUserSelector';
 
@@ -42,7 +42,7 @@ export default function Navbar({
         />
       </div>
 
-      {/* Centro: Segmented Control (Fichero, Kanban, Calendario, Equipo, Panel Admin) */}
+      {/* Centro: Segmented Control (Fichero, Kanban, Mis Objetivos, Turnos, Equipo, Admin) */}
       <div className="bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex items-center gap-1">
         <button
           type="button"
@@ -55,6 +55,19 @@ export default function Navbar({
         >
           <Clock className="w-3.5 h-3.5 text-indigo-600" />
           <span>Fichero & Horas</span>
+        </button>
+
+        <button
+          type="button"
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+            activeSubTab === 'objectives_user'
+              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
+              : 'text-slate-500 hover:text-slate-900 font-medium'
+          }`}
+          onClick={() => setActiveSubTab('objectives_user')}
+        >
+          <Target className="w-3.5 h-3.5 text-indigo-600" />
+          <span>Mis Objetivos</span>
         </button>
 
         <button
@@ -96,7 +109,20 @@ export default function Navbar({
           <span>Equipo & Notas</span>
         </button>
 
-        {/* Pestaña de Supervisión para Admin */}
+        {/* Pestañas Admin */}
+        <button
+          type="button"
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+            activeSubTab === 'objectives_admin'
+              ? 'bg-indigo-600 text-white shadow-sm font-bold'
+              : 'text-indigo-600 hover:bg-indigo-50 font-medium'
+          }`}
+          onClick={() => setActiveSubTab('objectives_admin')}
+        >
+          <Target className="w-3.5 h-3.5" />
+          <span>Objetivos Admin</span>
+        </button>
+
         <button
           type="button"
           className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
