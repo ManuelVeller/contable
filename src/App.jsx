@@ -1,36 +1,49 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
+import UserProfileSidebar from './components/UserProfileSidebar';
 import TimeLoggerModule from './components/TimeLoggerModule';
 import AreaKanbanBacklog from './components/AreaKanbanBacklog';
+import UserWorkCalendar from './components/UserWorkCalendar';
 import TeamDirectoryNotes from './components/TeamDirectoryNotes';
 
 export default function App() {
-  // Read initial path for route navigation (e.g. /laboral -> 'laboral')
   const initialPath = window.location.pathname.replace('/', '') || 'impositiva';
 
-  // Area state ('impositiva', 'laboral', 'contable')
   const [activeArea, setActiveArea] = useState(
     ['impositiva', 'laboral', 'contable'].includes(initialPath) ? initialPath : 'impositiva'
   );
 
-  // SubTab state ('hours', 'kanban', 'team')
-  const [activeSubTab, setActiveSubTab] = useState('hours');
+  const [activeSubTab, setActiveSubTab] = useState('hours'); // 'hours', 'kanban', 'calendar', 'team'
 
-  // Profiles & Active User (Allows testing permissions/roles)
+  // Profiles (Usuario vs Admin)
   const [profiles, setProfiles] = useState([
-    { id: 'u1', email: 'valeria.gomez@estudiocontable.com', full_name: 'Dra. Valeria Gómez', role: 'socio', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', notes: 'Supervisora de AFIP' },
-    { id: 'u2', email: 'martin.peralta@estudiocontable.com', full_name: 'Lic. Martín Peralta', role: 'rrhh', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150', notes: 'Líder de Sueldos UOCRA' },
-    { id: 'u3', email: 'carlos.benitez@estudiocontable.com', full_name: 'Carlos Benítez', role: 'senior', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', notes: 'Especialista en Balances' },
-    { id: 'u4', email: 'sofia.martinez@estudiocontable.com', full_name: 'Sofia Martínez', role: 'junior', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150', notes: 'Analista de Ingresos Brutos' }
+    {
+      id: 'u1',
+      email: 'carlos.benitez@estudiocontable.com',
+      full_name: 'Carlos Benítez',
+      role: 'usuario',
+      default_area: 'impositiva',
+      avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      notes: 'Analista de Liquidaciones de IVA y Convenio Multilateral.'
+    },
+    {
+      id: 'u2',
+      email: 'valeria.gomez@estudiocontable.com',
+      full_name: 'Dra. Valeria Gómez',
+      role: 'admin',
+      default_area: 'contable',
+      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
+      notes: 'Socia Administradora y supervisora general.'
+    }
   ]);
 
-  const [currentUser, setCurrentUser] = useState(profiles[2]);
+  const [currentUser, setCurrentUser] = useState(profiles[0]); // Default Perfil Usuario
   const [clients, setClients] = useState([]);
   const [selectedDate, setSelectedDate] = useState('2026-08-24');
   const [stats, setStats] = useState(null);
   const [tempoData, setTempoData] = useState(null);
 
-  // Sync with browser navigation
+  // Sync route
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.replace('/', '');
@@ -49,7 +62,7 @@ export default function App() {
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
           setProfiles(data.profiles);
-          setCurrentUser(data.profiles[2] || data.profiles[0]);
+          setCurrentUser(data.profiles[0]);
         }
       })
       .catch(err => console.error(err));
@@ -62,7 +75,6 @@ export default function App() {
       .catch(err => console.error(err));
   }, []);
 
-  // Fetch Dashboard Stats & Tempo Logs
   const loadDashboardData = () => {
     if (!currentUser) return;
 
@@ -81,7 +93,22 @@ export default function App() {
     loadDashboardData();
   }, [currentUser.id, selectedDate]);
 
-  // Tempo Actions
+  // Handle Clock-In & Clock-Out range submission
+  const handleClockRangeSubmit = ({ clock_in, clock_out }) => {
+    fetch('/api/time/clock-range', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: currentUser.id,
+        date: selectedDate,
+        clock_in,
+        clock_out
+      })
+    })
+      .then(res => res.json())
+      .then(() => loadDashboardData());
+  };
+
   const handleAddLog = (newLog) => {
     fetch('/api/time/tempo', {
       method: 'POST',
@@ -98,7 +125,6 @@ export default function App() {
       .then(() => loadDashboardData());
   };
 
-  // Save Team Member Notes
   const handleSaveNotes = (userId, notesText) => {
     fetch('/api/people/notes', {
       method: 'POST',
@@ -115,7 +141,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900 font-sans antialiased">
-      {/* Header en Tema Blanco con Dropdown Unificado y Segmented Control */}
+      {/* Header Fijo con Selector de Perfil Usuario / Admin y Áreas */}
       <Navbar
         activeArea={activeArea}
         setActiveArea={setActiveArea}
@@ -126,36 +152,51 @@ export default function App() {
         profiles={profiles}
       />
 
-      {/* Main Layout */}
-      <main className="max-w-[1360px] mx-auto p-6 flex flex-col gap-6">
-        {/* Render Active Module */}
-        {activeSubTab === 'hours' && (
-          <TimeLoggerModule
-            tempoData={tempoData}
-            stats={stats}
-            onAddLog={handleAddLog}
-            onDeleteLog={handleDeleteLog}
-            selectedDate={selectedDate}
-            setSelectedDate={setSelectedDate}
-            activeArea={activeArea}
-          />
-        )}
+      {/* Main Layout con Sidebar a la Izquierda y Área Principal a la Derecha */}
+      <main className="max-w-[1400px] mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* PANEL IZQUIERDO: Foto, Nombre, Apellido, Rol y Fichador de Horas */}
+        <UserProfileSidebar
+          currentUser={currentUser}
+          onClockRangeSubmit={handleClockRangeSubmit}
+          todayEntry={stats?.today_entry}
+        />
 
-        {activeSubTab === 'kanban' && (
-          <AreaKanbanBacklog
-            activeArea={activeArea}
-            profiles={profiles}
-            clients={clients}
-          />
-        )}
+        {/* ÁREA PRINCIPAL: Fichero / Kanban & Backlog / Calendario / Notas */}
+        <section className="flex-1 w-full min-w-0">
+          {activeSubTab === 'hours' && (
+            <TimeLoggerModule
+              tempoData={tempoData}
+              stats={stats}
+              onAddLog={handleAddLog}
+              onDeleteLog={handleDeleteLog}
+              selectedDate={selectedDate}
+              setSelectedDate={setSelectedDate}
+              activeArea={activeArea}
+            />
+          )}
 
-        {activeSubTab === 'team' && (
-          <TeamDirectoryNotes
-            activeArea={activeArea}
-            profiles={profiles}
-            onSaveNotes={handleSaveNotes}
-          />
-        )}
+          {activeSubTab === 'kanban' && (
+            <AreaKanbanBacklog
+              activeArea={activeArea}
+              profiles={profiles}
+              clients={clients}
+            />
+          )}
+
+          {activeSubTab === 'calendar' && (
+            <UserWorkCalendar
+              currentUser={currentUser}
+            />
+          )}
+
+          {activeSubTab === 'team' && (
+            <TeamDirectoryNotes
+              activeArea={activeArea}
+              profiles={profiles}
+              onSaveNotes={handleSaveNotes}
+            />
+          )}
+        </section>
       </main>
     </div>
   );

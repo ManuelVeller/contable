@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, Clock, Users, CheckSquare } from 'lucide-react';
+import { Layers, Clock, Users, CheckSquare, Calendar } from 'lucide-react';
 import CustomDropdown from './CustomDropdown';
 import CustomUserSelector from './CustomUserSelector';
 
@@ -31,7 +31,6 @@ export default function Navbar({
 
         <div className="h-4 w-px bg-slate-200 hidden sm:block"></div>
 
-        {/* Selector de Área Estilizado (Tema Blanco) */}
         <CustomDropdown
           options={areaOptions}
           value={activeArea}
@@ -43,11 +42,11 @@ export default function Navbar({
         />
       </div>
 
-      {/* Centro: Segmented Control Estilo iOS / macOS en Blanco / Gris Claro */}
+      {/* Centro: Segmented Control (Fichero, Kanban, Calendario, Equipo) */}
       <div className="bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex items-center gap-1">
         <button
           type="button"
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'hours'
               ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
               : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -60,7 +59,7 @@ export default function Navbar({
 
         <button
           type="button"
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'kanban'
               ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
               : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -73,7 +72,20 @@ export default function Navbar({
 
         <button
           type="button"
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+            activeSubTab === 'calendar'
+              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
+              : 'text-slate-500 hover:text-slate-900 font-medium'
+          }`}
+          onClick={() => setActiveSubTab('calendar')}
+        >
+          <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+          <span>Turnos & Francos</span>
+        </button>
+
+        <button
+          type="button"
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'team'
               ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
               : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -85,7 +97,7 @@ export default function Navbar({
         </button>
       </div>
 
-      {/* Derecha: Avatar y Selector de Usuario Personalizado */}
+      {/* Derecha: Custom User Selector (Perfil Usuario vs Admin) */}
       <CustomUserSelector
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}
