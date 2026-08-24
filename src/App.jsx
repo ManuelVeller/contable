@@ -1,34 +1,48 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
-import MonthlyHoursWidget from './components/MonthlyHoursWidget';
-import TempoTimeTracker from './components/TempoTimeTracker';
-import CalendarShifts from './components/CalendarShifts';
-import AreaWorkstation from './components/AreaWorkstation';
-import PeopleManagementPanel from './components/PeopleManagementPanel';
-import SuggestedAreasModal from './components/SuggestedAreasModal';
+import TimeLoggerModule from './components/TimeLoggerModule';
+import AreaKanbanBacklog from './components/AreaKanbanBacklog';
+import TeamDirectoryNotes from './components/TeamDirectoryNotes';
 
 export default function App() {
-  // Navigation active tab ('impositiva', 'laboral', 'contable', 'gente')
-  const [activeTab, setActiveTab] = useState('impositiva');
-  
-  // User profiles & active user state (allows easy demo testing of permissions)
-  const [profiles, setProfiles] = useState([
-    { id: 'u1', email: 'admin@estudiocontable.com', full_name: 'Dra. Valeria Gómez', role: 'admin', default_area: 'impositiva' },
-    { id: 'u2', email: 'rrhh@estudiocontable.com', full_name: 'Lic. Martín Peralta', role: 'rrhh', default_area: 'laboral' },
-    { id: 'u3', email: 'junior@estudiocontable.com', full_name: 'Carlos Benítez', role: 'junior', default_area: 'contable' }
-  ]);
-  const [currentUser, setCurrentUser] = useState(profiles[2]); // Default Junior to test Tempo & permissions
+  // Read initial path for route navigation (e.g. /laboral -> 'laboral')
+  const initialPath = window.location.pathname.replace('/', '') || 'impositiva';
 
-  // Dashboard & Tempo States
-  const [selectedDate, setSelectedDate] = useState('2026-08-23');
+  // Area state ('impositiva', 'laboral', 'contable')
+  const [activeArea, setActiveArea] = useState(
+    ['impositiva', 'laboral', 'contable'].includes(initialPath) ? initialPath : 'impositiva'
+  );
+
+  // SubTab state ('hours', 'kanban', 'team')
+  const [activeSubTab, setActiveSubTab] = useState('hours');
+
+  // Profiles & Active User (Allows testing permissions/roles)
+  const [profiles, setProfiles] = useState([
+    { id: 'u1', email: 'valeria.gomez@estudiocontable.com', full_name: 'Dra. Valeria Gómez', role: 'socio', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', notes: 'Supervisora de AFIP' },
+    { id: 'u2', email: 'martin.peralta@estudiocontable.com', full_name: 'Lic. Martín Peralta', role: 'rrhh', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150', notes: 'Líder de Sueldos UOCRA' },
+    { id: 'u3', email: 'carlos.benitez@estudiocontable.com', full_name: 'Carlos Benítez', role: 'senior', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', notes: 'Especialista en Balances' },
+    { id: 'u4', email: 'sofia.martinez@estudiocontable.com', full_name: 'Sofia Martínez', role: 'junior', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150', notes: 'Analista de Ingresos Brutos' }
+  ]);
+
+  const [currentUser, setCurrentUser] = useState(profiles[2]);
+  const [clients, setClients] = useState([]);
+  const [selectedDate, setSelectedDate] = useState('2026-08-24');
   const [stats, setStats] = useState(null);
   const [tempoData, setTempoData] = useState(null);
-  const [calendarData, setCalendarData] = useState(null);
 
-  // Modal State
-  const [showSuggestedModal, setShowSuggestedModal] = useState(false);
+  // Sync with browser navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname.replace('/', '');
+      if (['impositiva', 'laboral', 'contable'].includes(path)) {
+        setActiveArea(path);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
-  // Fetch profiles on mount
+  // Fetch initial data
   useEffect(() => {
     fetch('/api/profiles')
       .then(res => res.json())
@@ -38,29 +52,28 @@ export default function App() {
           setCurrentUser(data.profiles[2] || data.profiles[0]);
         }
       })
-      .catch(err => console.error('Error fetching profiles:', err));
+      .catch(err => console.error(err));
+
+    fetch('/api/clients')
+      .then(res => res.json())
+      .then(data => {
+        if (data.clients) setClients(data.clients);
+      })
+      .catch(err => console.error(err));
   }, []);
 
-  // Fetch Dashboard Stats & Calendar
+  // Fetch Dashboard Stats & Tempo Logs
   const loadDashboardData = () => {
     if (!currentUser) return;
-    
-    // Stats
+
     fetch(`/api/dashboard/stats?user_id=${currentUser.id}&month=2026-08`)
       .then(res => res.json())
       .then(data => setStats(data))
       .catch(err => console.error(err));
 
-    // Tempo Daily Timeline
     fetch(`/api/time/tempo?user_id=${currentUser.id}&date=${selectedDate}`)
       .then(res => res.json())
       .then(data => setTempoData(data))
-      .catch(err => console.error(err));
-
-    // Calendar
-    fetch(`/api/calendar/shifts?user_id=${currentUser.id}`)
-      .then(res => res.json())
-      .then(data => setCalendarData(data))
       .catch(err => console.error(err));
   };
 
@@ -69,16 +82,6 @@ export default function App() {
   }, [currentUser.id, selectedDate]);
 
   // Tempo Actions
-  const handleClockIn = (timeStr) => {
-    fetch('/api/time/clock-in', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: currentUser.id, date: selectedDate, time: timeStr })
-    })
-      .then(res => res.json())
-      .then(() => loadDashboardData());
-  };
-
   const handleAddLog = (newLog) => {
     fetch('/api/time/tempo', {
       method: 'POST',
@@ -95,79 +98,65 @@ export default function App() {
       .then(() => loadDashboardData());
   };
 
+  // Save Team Member Notes
+  const handleSaveNotes = (userId, notesText) => {
+    fetch('/api/people/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, notes: notesText })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.profile) {
+          setProfiles(prev => prev.map(p => p.id === userId ? { ...p, notes: notesText } : p));
+        }
+      });
+  };
+
   return (
-    <div className="min-h-screen bg-[#0B0F19]">
-      {/* Top Navbar */}
+    <div className="min-h-screen bg-[#090D16] font-sans antialiased text-slate-100">
+      {/* Header Minimalista con Dropdown Unificado de Áreas y Sub-Tabs */}
       <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        activeArea={activeArea}
+        setActiveArea={setActiveArea}
+        activeSubTab={activeSubTab}
+        setActiveSubTab={setActiveSubTab}
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}
         profiles={profiles}
-        setShowSuggestedModal={setShowSuggestedModal}
       />
 
-      {/* Main Content Area */}
-      <main className="main-container">
-        {/* Render View Based on Active Tab */}
-        {activeTab === 'gente' ? (
-          /* Panel Especial de Gestión de Gente (RRHH & Admin) */
-          <PeopleManagementPanel
-            currentUser={currentUser}
-            profiles={profiles}
+      {/* Main Layout */}
+      <main className="max-w-[1360px] mx-auto p-6 flex flex-col gap-6">
+        {/* Render Active Module */}
+        {activeSubTab === 'hours' && (
+          <TimeLoggerModule
+            tempoData={tempoData}
+            stats={stats}
+            onAddLog={handleAddLog}
+            onDeleteLog={handleDeleteLog}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+            activeArea={activeArea}
           />
-        ) : (
-          /* Standard User Workstation & Dashboard */
-          <>
-            {/* Top Grid: Monthly Hours Widget + Area Workstation summary */}
-            <div className="dashboard-top-grid">
-              <MonthlyHoursWidget stats={stats} />
-              
-              {/* Active Area Banner */}
-              {activeTab === 'impositiva' && (
-                <AreaWorkstation
-                  areaKey="impositiva"
-                  areaName="Área Impositiva / Fiscal"
-                  areaColor="border-pink-500/30 bg-pink-500/10 text-pink-400"
-                />
-              )}
-              {activeTab === 'laboral' && (
-                <AreaWorkstation
-                  areaKey="laboral"
-                  areaName="Área Laboral / Sueldos"
-                  areaColor="border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                />
-              )}
-              {activeTab === 'contable' && (
-                <AreaWorkstation
-                  areaKey="contable"
-                  areaName="Área Contable / Auditoría"
-                  areaColor="border-blue-500/30 bg-blue-500/10 text-blue-400"
-                />
-              )}
-            </div>
+        )}
 
-            {/* Jira Tempo Visual Time Tracker (23/08/2026 Daily Timeline) */}
-            <TempoTimeTracker
-              tempoData={tempoData}
-              onClockIn={handleClockIn}
-              onAddLog={handleAddLog}
-              onDeleteLog={handleDeleteLog}
-              selectedDate={selectedDate}
-              setSelectedDate={setSelectedDate}
-            />
+        {activeSubTab === 'kanban' && (
+          <AreaKanbanBacklog
+            activeArea={activeArea}
+            profiles={profiles}
+            clients={clients}
+          />
+        )}
 
-            {/* Calendar with Future Shifts and Completed Days */}
-            <CalendarShifts calendarData={calendarData} />
-          </>
+        {activeSubTab === 'team' && (
+          <TeamDirectoryNotes
+            activeArea={activeArea}
+            profiles={profiles}
+            onSaveNotes={handleSaveNotes}
+          />
         )}
       </main>
-
-      {/* Suggested Areas Modal */}
-      <SuggestedAreasModal
-        isOpen={showSuggestedModal}
-        onClose={() => setShowSuggestedModal(false)}
-      />
     </div>
   );
 }
