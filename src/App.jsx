@@ -114,8 +114,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] font-sans antialiased text-slate-100">
-      {/* Header Minimalista con Dropdown Unificado de Áreas y Sub-Tabs */}
+    <div className="min-h-screen bg-[#FAFAFA] text-slate-900 font-sans antialiased">
+      {/* Header en Tema Blanco con Dropdown Unificado y Segmented Control */}
       <Navbar
         activeArea={activeArea}
         setActiveArea={setActiveArea}

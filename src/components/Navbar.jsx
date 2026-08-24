@@ -19,44 +19,42 @@ export default function Navbar({
   ];
 
   return (
-    <header className="h-[60px] bg-[#0b0f19] border-b border-slate-800/80 sticky top-0 z-50 px-6 flex items-center justify-between">
+    <header className="h-[60px] bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-50 px-6 flex items-center justify-between shadow-sm">
       {/* Izquierda: Logo y Selector de Área Estilizado */}
-      <div className="flex items-center gap-5">
-        <div className="flex items-center gap-2.5 font-bold text-white tracking-tight text-base">
-          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-xs shadow-md shadow-indigo-600/30">
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 font-extrabold text-slate-900 tracking-tight text-base">
+          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-xs text-white shadow-md shadow-indigo-600/20">
             C
           </div>
-          <span className="font-extrabold tracking-wide">Contable</span>
+          <span className="tracking-wide">Contable</span>
         </div>
 
-        <div className="h-4 w-px bg-slate-800/80 hidden sm:block"></div>
+        <div className="h-4 w-px bg-slate-200 hidden sm:block"></div>
 
-        {/* Selector de Área Estilizado (Sin select nativo) */}
-        <div className="flex items-center gap-2">
-          <CustomDropdown
-            options={areaOptions}
-            value={activeArea}
-            onChange={(val) => {
-              setActiveArea(val);
-              window.history.pushState(null, '', `/${val}`);
-            }}
-            icon={Layers}
-          />
-        </div>
+        {/* Selector de Área Estilizado (Tema Blanco) */}
+        <CustomDropdown
+          options={areaOptions}
+          value={activeArea}
+          onChange={(val) => {
+            setActiveArea(val);
+            window.history.pushState(null, '', `/${val}`);
+          }}
+          icon={Layers}
+        />
       </div>
 
-      {/* Centro: Segmented Control Estilo iOS / macOS */}
-      <div className="bg-slate-900/90 p-1 rounded-xl border border-slate-800/80 flex items-center gap-1">
+      {/* Centro: Segmented Control Estilo iOS / macOS en Blanco / Gris Claro */}
+      <div className="bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex items-center gap-1">
         <button
           type="button"
           className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'hours'
-              ? 'bg-slate-800 text-slate-100 shadow-sm border border-slate-700/50'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
+              : 'text-slate-500 hover:text-slate-900 font-medium'
           }`}
           onClick={() => setActiveSubTab('hours')}
         >
-          <Clock className="w-3.5 h-3.5 text-indigo-400" />
+          <Clock className="w-3.5 h-3.5 text-indigo-600" />
           <span>Fichero & Horas</span>
         </button>
 
@@ -64,12 +62,12 @@ export default function Navbar({
           type="button"
           className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'kanban'
-              ? 'bg-slate-800 text-slate-100 shadow-sm border border-slate-700/50'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
+              : 'text-slate-500 hover:text-slate-900 font-medium'
           }`}
           onClick={() => setActiveSubTab('kanban')}
         >
-          <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
+          <CheckSquare className="w-3.5 h-3.5 text-indigo-600" />
           <span>Kanban & Backlog</span>
         </button>
 
@@ -77,17 +75,17 @@ export default function Navbar({
           type="button"
           className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
             activeSubTab === 'team'
-              ? 'bg-slate-800 text-slate-100 shadow-sm border border-slate-700/50'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold'
+              : 'text-slate-500 hover:text-slate-900 font-medium'
           }`}
           onClick={() => setActiveSubTab('team')}
         >
-          <Users className="w-3.5 h-3.5 text-indigo-400" />
+          <Users className="w-3.5 h-3.5 text-indigo-600" />
           <span>Equipo & Notas</span>
         </button>
       </div>
 
-      {/* Derecha: Avatar y Selector de Usuario Personalizado (Sin <select> nativo) */}
+      {/* Derecha: Avatar y Selector de Usuario Personalizado */}
       <CustomUserSelector
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}
