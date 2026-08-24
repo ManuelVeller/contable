@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, Clock, Users, CheckSquare, Calendar } from 'lucide-react';
+import { Layers, Clock, Users, CheckSquare, Calendar, ShieldCheck } from 'lucide-react';
 import CustomDropdown from './CustomDropdown';
 import CustomUserSelector from './CustomUserSelector';
 
@@ -42,7 +42,7 @@ export default function Navbar({
         />
       </div>
 
-      {/* Centro: Segmented Control (Fichero, Kanban, Calendario, Equipo) */}
+      {/* Centro: Segmented Control (Fichero, Kanban, Calendario, Equipo, Panel Admin) */}
       <div className="bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex items-center gap-1">
         <button
           type="button"
@@ -95,9 +95,23 @@ export default function Navbar({
           <Users className="w-3.5 h-3.5 text-indigo-600" />
           <span>Equipo & Notas</span>
         </button>
+
+        {/* Pestaña de Supervisión para Admin */}
+        <button
+          type="button"
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all duration-150 cursor-pointer ${
+            activeSubTab === 'admin'
+              ? 'bg-rose-600 text-white shadow-sm font-bold'
+              : 'text-rose-600 hover:bg-rose-50 font-medium'
+          }`}
+          onClick={() => setActiveSubTab('admin')}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>Panel Admin (13)</span>
+        </button>
       </div>
 
-      {/* Derecha: Custom User Selector (Perfil Usuario vs Admin) */}
+      {/* Derecha: Custom User Selector */}
       <CustomUserSelector
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}

@@ -5,6 +5,7 @@ import TimeLoggerModule from './components/TimeLoggerModule';
 import AreaKanbanBacklog from './components/AreaKanbanBacklog';
 import UserWorkCalendar from './components/UserWorkCalendar';
 import TeamDirectoryNotes from './components/TeamDirectoryNotes';
+import AdminDashboardView from './components/AdminDashboardView';
 
 export default function App() {
   const initialPath = window.location.pathname.replace('/', '') || 'impositiva';
@@ -13,31 +14,10 @@ export default function App() {
     ['impositiva', 'laboral', 'contable'].includes(initialPath) ? initialPath : 'impositiva'
   );
 
-  const [activeSubTab, setActiveSubTab] = useState('hours'); // 'hours', 'kanban', 'calendar', 'team'
+  const [activeSubTab, setActiveSubTab] = useState('hours'); // 'hours', 'kanban', 'calendar', 'team', 'admin'
 
-  // Profiles (Usuario vs Admin)
-  const [profiles, setProfiles] = useState([
-    {
-      id: 'u1',
-      email: 'carlos.benitez@estudiocontable.com',
-      full_name: 'Carlos Benítez',
-      role: 'usuario',
-      default_area: 'impositiva',
-      avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      notes: 'Analista de Liquidaciones de IVA y Convenio Multilateral.'
-    },
-    {
-      id: 'u2',
-      email: 'valeria.gomez@estudiocontable.com',
-      full_name: 'Dra. Valeria Gómez',
-      role: 'admin',
-      default_area: 'contable',
-      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
-      notes: 'Socia Administradora y supervisora general.'
-    }
-  ]);
-
-  const [currentUser, setCurrentUser] = useState(profiles[0]); // Default Perfil Usuario
+  const [profiles, setProfiles] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
   const [clients, setClients] = useState([]);
   const [selectedDate, setSelectedDate] = useState('2026-08-24');
   const [stats, setStats] = useState(null);
@@ -55,14 +35,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Fetch initial data
+  // Fetch initial profiles (13 Empleados mock)
   useEffect(() => {
     fetch('/api/profiles')
       .then(res => res.json())
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
           setProfiles(data.profiles);
-          setCurrentUser(data.profiles[0]);
+          setCurrentUser(data.profiles[8] || data.profiles[0]); // Default Carlos Benítez or first
         }
       })
       .catch(err => console.error(err));
@@ -91,10 +71,10 @@ export default function App() {
 
   useEffect(() => {
     loadDashboardData();
-  }, [currentUser.id, selectedDate]);
+  }, [currentUser?.id, selectedDate]);
 
-  // Handle Clock-In & Clock-Out range submission
   const handleClockRangeSubmit = ({ clock_in, clock_out }) => {
+    if (!currentUser) return;
     fetch('/api/time/clock-range', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -110,6 +90,7 @@ export default function App() {
   };
 
   const handleAddLog = (newLog) => {
+    if (!currentUser) return;
     fetch('/api/time/tempo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -139,9 +120,13 @@ export default function App() {
       });
   };
 
+  if (!currentUser) {
+    return <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center text-slate-500 font-sans text-xs">Cargando sistema...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900 font-sans antialiased">
-      {/* Header Fijo con Selector de Perfil Usuario / Admin y Áreas */}
+      {/* Header Fijo */}
       <Navbar
         activeArea={activeArea}
         setActiveArea={setActiveArea}
@@ -161,7 +146,7 @@ export default function App() {
           todayEntry={stats?.today_entry}
         />
 
-        {/* ÁREA PRINCIPAL: Fichero / Kanban & Backlog / Calendario / Notas */}
+        {/* ÁREA PRINCIPAL */}
         <section className="flex-1 w-full min-w-0">
           {activeSubTab === 'hours' && (
             <TimeLoggerModule
@@ -194,6 +179,14 @@ export default function App() {
               activeArea={activeArea}
               profiles={profiles}
               onSaveNotes={handleSaveNotes}
+            />
+          )}
+
+          {activeSubTab === 'admin' && (
+            <AdminDashboardView
+              activeArea={activeArea}
+              profiles={profiles}
+              clients={clients}
             />
           )}
         </section>
