@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Target, Clock, MessageSquare, CheckCircle2, ArrowRight, CheckSquare, Square } from 'lucide-react';
+import { Target, Clock, MessageSquare, CheckCircle2, ArrowRight, CheckSquare, Square, Calendar } from 'lucide-react';
 
 export default function UserObjectivesKanban({ currentUser }) {
   const [objectives, setObjectives] = useState([]);
@@ -34,7 +34,6 @@ export default function UserObjectivesKanban({ currentUser }) {
       .then(() => fetchUserObjectives());
   };
 
-  // Toggle sub-activity checkbox
   const handleToggleSubtask = (objectiveId, subtaskId, currentCompleted) => {
     fetch(`/api/objectives/${objectiveId}/subtasks/${subtaskId}`, {
       method: 'PATCH',
@@ -61,10 +60,10 @@ export default function UserObjectivesKanban({ currentUser }) {
           />
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              Mis Objetivos & Desafíos ({currentUser.full_name})
+              Mis Objetivos ({currentUser.full_name})
             </h2>
             <p className="text-xs text-slate-500">
-              Visualizá únicamente los objetivos asignados por tu Administrador e informá el progreso de tus sub-actividades
+              Consulta tus plazos de Sprint asignados e interactuá con el Mini Kanban para actualizar tus avances
             </p>
           </div>
         </div>
@@ -157,7 +156,7 @@ export default function UserObjectivesKanban({ currentUser }) {
   );
 }
 
-// COMPONENTE TARJETA DE OBJETIVO CON PANEL DE SUB-ACTIVIDADES
+// TARJETA DE OBJETIVO CON RANGO DE FECHAS SPRINT Y SUB-ACTIVIDADES
 function ObjectiveCard({ obj, onUpdateStatus, onToggleSubtask }) {
   const completedSubtasksCount = obj.subtasks ? obj.subtasks.filter(s => s.completed).length : 0;
   const totalSubtasksCount = obj.subtasks ? obj.subtasks.length : 0;
@@ -175,10 +174,10 @@ function ObjectiveCard({ obj, onUpdateStatus, onToggleSubtask }) {
         </span>
       </div>
 
-      {/* BADGE TIEMPO ESTIMADO */}
+      {/* PLAZO SPRINT CON FECHAS */}
       <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-indigo-700 bg-indigo-50/80 px-2.5 py-1 rounded-md border border-indigo-100">
-        <Clock className="w-3 h-3 shrink-0 text-indigo-600" />
-        <span>⏱️ {obj.target_time}</span>
+        <Calendar className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+        <span>Sprint: {obj.start_date || '2026-08-24'} ➔ {obj.due_date || '2026-08-31'}</span>
       </div>
 
       {/* COMENTARIOS DEL ADMIN */}
@@ -189,11 +188,11 @@ function ObjectiveCard({ obj, onUpdateStatus, onToggleSubtask }) {
         </div>
       )}
 
-      {/* PANEL DE SUB-ACTIVIDADES INTERACTIVAS (CHECKLIST DEL COLABORADOR) */}
+      {/* SUB-ACTIVIDADES DE ESTE OBJETIVO */}
       {obj.subtasks && obj.subtasks.length > 0 && (
-        <div className="bg-slate-50/90 p-3 rounded-lg border border-slate-200/80 flex flex-col gap-2 mt-1">
+        <div className="bg-slate-50/90 p-3 rounded-lg border border-slate-200/80 flex flex-col gap-2">
           <div className="flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-            <span>Sub-Actividades del Objetivo</span>
+            <span>Sub-Actividades</span>
             <span className="font-mono text-indigo-600">{completedSubtasksCount}/{totalSubtasksCount}</span>
           </div>
 
@@ -219,8 +218,8 @@ function ObjectiveCard({ obj, onUpdateStatus, onToggleSubtask }) {
         </div>
       )}
 
-      {/* BOTONES DE CAMBIO DE ESTADO EN EL MINI KANBAN */}
-      <div className="flex justify-between items-center pt-2 border-t border-slate-100 mt-1">
+      {/* BOTONES DE CAMBIO DE ESTADO EN EL KANBAN */}
+      <div className="flex justify-between items-center pt-2 border-t border-slate-100">
         {obj.status !== 'pendiente' && (
           <button
             type="button"

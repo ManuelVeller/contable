@@ -14,7 +14,7 @@ const supabaseKey = process.env.SUPABASE_ANON_KEY || 'dummy_key';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 // =====================================================================
-// STORE IN-MEMORY: 13 PERSONAS TOTALES DISTINTAS ENTRE LAS 3 ÁREAS (4, 4, 5)
+// STORE IN-MEMORY: 13 PERSONAS + OBJETIVOS FORMATO SPRINT
 // =====================================================================
 let memoryStore = {
   profiles: [
@@ -48,11 +48,14 @@ let memoryStore = {
   time_logs: [],
   work_shifts: [],
   tasks: [],
+  // OBJETIVOS FORMATO SPRINT (CON FECHA DE INICIO Y FECHA DE CIERRE)
   objectives: [
     {
       id: 'o1',
       title: 'Cierre y Auditoría de Balances Anuales TechCorp SA',
-      target_time: '12 horas estipuladas / Límite 30/08',
+      start_date: '2026-08-24',
+      due_date: '2026-08-31',
+      target_time: 'Sprint: 24/08/2026 al 31/08/2026',
       comments: 'Revisar especialmente la valorización de bienes de cambio y amortizaciones.',
       user_id: 'u9',
       assigned_to_name: 'Carlos Benítez',
@@ -68,7 +71,9 @@ let memoryStore = {
     {
       id: 'o2',
       title: 'Liquidación de Sueldos CCT Comercio 130/90',
-      target_time: '8 horas estipuladas / Límite 27/08',
+      start_date: '2026-08-24',
+      due_date: '2026-08-27',
+      target_time: 'Sprint: 24/08/2026 al 27/08/2026',
       comments: 'Aplicar la escala salarial actualizada con suma no remunerativa.',
       user_id: 'u6',
       assigned_to_name: 'Lucía Rossi',
@@ -82,7 +87,9 @@ let memoryStore = {
     {
       id: 'o3',
       title: 'Presentación Formulario 931 AFIP Distribuidora del Sur',
-      target_time: '6 horas estipuladas / Límite 26/08',
+      start_date: '2026-08-24',
+      due_date: '2026-08-26',
+      target_time: 'Sprint: 24/08/2026 al 26/08/2026',
       comments: 'Incluir las nuevas paritarias CCT Comercio.',
       user_id: 'u7',
       assigned_to_name: 'Nicolas Castro',
@@ -96,7 +103,9 @@ let memoryStore = {
     {
       id: 'o4',
       title: 'Dictamen e Inscripción de Libros IGJ',
-      target_time: '8 horas estipuladas / Límite 02/09',
+      start_date: '2026-08-24',
+      due_date: '2026-09-02',
+      target_time: 'Sprint: 24/08/2026 al 02/09/2026',
       comments: 'Preparar minuta con la nómina de autoridades vigentes.',
       user_id: 'u2',
       assigned_to_name: 'Sofia Martínez',
@@ -110,7 +119,9 @@ let memoryStore = {
     {
       id: 'o5',
       title: 'Liquidación Mensual IVA F.2002 AFIP',
-      target_time: '5 horas estipuladas / Límite 27/08',
+      start_date: '2026-08-24',
+      due_date: '2026-08-28',
+      target_time: 'Sprint: 24/08/2026 al 28/08/2026',
       comments: 'Verificar compras gravadas e importaciones de bienes.',
       user_id: 'u2',
       assigned_to_name: 'Sofia Martínez',
@@ -175,9 +186,14 @@ app.get('/api/objectives', (req, res) => {
   res.json({ objectives: objectivesList, progress_per_employee: progressPerEmployee });
 });
 
+// Crear nuevo Objetivo en Formato Sprint (EXCLUSIVO ADMIN)
 app.post('/api/objectives', (req, res) => {
-  const { title, target_time, comments, user_id, area, subtasks = [] } = req.body;
+  const { title, start_date = '2026-08-24', due_date, comments, user_id, area, subtasks = [] } = req.body;
   const targetProfile = memoryStore.profiles.find(p => p.id === user_id) || memoryStore.profiles[0];
+
+  const formattedStartDate = start_date || '2026-08-24';
+  const formattedDueDate = due_date || '2026-08-31';
+  const targetTimeStr = `Sprint: ${formattedStartDate.split('-').reverse().join('/')} al ${formattedDueDate.split('-').reverse().join('/')}`;
 
   const initialSubtasks = subtasks.length > 0 ? subtasks : [
     { id: 'st_' + Date.now() + '_1', title: 'Paso 1: Revisión y preparación de antecedentes', completed: false },
@@ -187,7 +203,9 @@ app.post('/api/objectives', (req, res) => {
   const newObj = {
     id: 'o_' + Date.now(),
     title,
-    target_time: target_time || '8 horas / Plazo a definir',
+    start_date: formattedStartDate,
+    due_date: formattedDueDate,
+    target_time: targetTimeStr,
     comments: comments || 'Sin comentarios del Administrador.',
     user_id: targetProfile.id,
     assigned_to_name: targetProfile.full_name,
