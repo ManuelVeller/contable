@@ -1,186 +1,262 @@
 -- =====================================================================
--- ESQUEMA COMPLETO DE BASE DE DATOS SUPABASE - ESTUDIO CONTABLE INTEGRAL
--- Incluye: Tablas, Roles, RLS (Row Level Security), Triggers y Seed Data
+-- ESQUEMA DE BASE DE DATOS POSTGRESQL / SUPABASE: "CONTABLE"
+-- Sistema Operativo de Gestión Integral para Estudio Contable
 -- =====================================================================
 
--- 1. EXTENSIONES Y ENUMS
+-- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
-CREATE TYPE user_role AS ENUM ('admin', 'rrhh', 'socio', 'senior', 'junior');
-CREATE TYPE area_type AS ENUM ('impositiva', 'laboral', 'contable', 'societario', 'vencimientos', 'facturacion');
-CREATE TYPE time_entry_status AS ENUM ('in_progress', 'completed', 'cancelled');
+-- ---------------------------------------------------------------------
+-- 1. TIPOS DE DATOS Y ENUMS STRICTOS
+-- ---------------------------------------------------------------------
+DO $$ BEGIN
+    CREATE TYPE user_role AS ENUM ('admin', 'senior', 'semi-senior', 'junior');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- 2. TABLA DE PERFILES DE USUARIO (Sincronizado con auth.users de Supabase)
-CREATE TABLE IF NOT EXISTS public.profiles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    email TEXT UNIQUE NOT NULL,
-    full_name TEXT NOT NULL,
-    role user_role NOT NULL DEFAULT 'junior',
-    default_area area_type NOT NULL DEFAULT 'impositiva',
-    avatar_url TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
+DO $$ BEGIN
+    CREATE TYPE task_priority AS ENUM ('baja', 'media', 'alta', 'urgente');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- 3. TABLA DE CLIENTES Y EMPRESAS DEL ESTUDIO
-CREATE TABLE IF NOT EXISTS public.clients (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    cuit TEXT UNIQUE NOT NULL,
-    business_name TEXT NOT NULL, -- Razón Social
-    tax_condition TEXT NOT NULL, -- RI, Monotributo, Exento
-    contact_email TEXT,
-    contact_phone TEXT,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
+DO $$ BEGIN
+    CREATE TYPE task_status AS ENUM ('backlog', 'pendiente', 'en_proceso', 'completado');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- 4. TABLA DE TURNOS DE TRABAJO ASIGNADOS (Calendario de Turnos Futuros)
-CREATE TABLE IF NOT EXISTS public.work_shifts (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
-    shift_date DATE NOT NULL,
-    start_time TIME NOT NULL,
-    end_time TIME NOT NULL,
-    assigned_area area_type NOT NULL,
-    notes TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
+DO $$ BEGIN
+    CREATE TYPE objective_status AS ENUM ('pendiente', 'en_proceso', 'completado');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- 5. TABLA DE FICHAJES DIARIOS (Control de Ingreso y Egreso)
-CREATE TABLE IF NOT EXISTS public.time_entries (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
-    entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    clock_in TIMESTAMP WITH TIME ZONE NOT NULL,
-    clock_out TIMESTAMP WITH TIME ZONE,
-    status time_entry_status NOT NULL DEFAULT 'in_progress',
-    total_worked_hours NUMERIC(5,2) DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
+-- ---------------------------------------------------------------------
+-- 2. TABLAS REQUERIDAS
+-- ---------------------------------------------------------------------
 
--- 6. TABLA DE REGISTROS DE ACTIVIDAD TIPO JIRA TEMPO (Línea de tiempo diaria)
-CREATE TABLE IF NOT EXISTS public.time_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
-    time_entry_id UUID REFERENCES public.time_entries(id) ON DELETE CASCADE,
-    log_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    start_time TIME NOT NULL, -- ej: 10:00
-    end_time TIME NOT NULL,   -- ej: 11:30
-    duration_minutes INTEGER GENERATED ALWAYS AS (
-        EXTRACT(EPOCH FROM (end_time - start_time))/60
-    ) STORED,
-    description TEXT NOT NULL, -- ej: "Reunión con Marketing"
-    area area_type NOT NULL,
-    client_id UUID REFERENCES public.clients(id) ON DELETE SET NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
--- 7. TABLA DE TAREAS Y VENCIMIENTOS POR ÁREA
-CREATE TABLE IF NOT EXISTS public.tasks (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title TEXT NOT NULL,
+-- A. ÁREAS OPERATIVAS (Impositiva/Fiscal, Laboral/Sueldos, Contable/Auditoría)
+CREATE TABLE IF NOT EXISTS public.areas (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
-    area area_type NOT NULL,
-    client_id UUID REFERENCES public.clients(id) ON DELETE CASCADE,
-    assigned_to UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-    due_date DATE NOT NULL,
-    status TEXT CHECK (status IN ('pendiente', 'en_proceso', 'revisada', 'completada')) DEFAULT 'pendiente',
-    priority TEXT CHECK (priority IN ('alta', 'media', 'baja')) DEFAULT 'media',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
--- =====================================================================
--- ROW LEVEL SECURITY (RLS) - SEGURIDAD Y RESTRICCIÓN DE ACCESOS
--- =====================================================================
+-- B. PROFILES (Vinculados a auth.users de Supabase)
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    full_name VARCHAR(150) NOT NULL,
+    role user_role DEFAULT 'junior' NOT NULL,
+    main_area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
+    avatar_url TEXT,
+    notes TEXT,
+    is_active BOOLEAN DEFAULT true NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
 
+-- C. CLIENTES / EMPRESAS
+CREATE TABLE IF NOT EXISTS public.clients (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    cuit VARCHAR(20) UNIQUE NOT NULL,
+    business_name VARCHAR(200) NOT NULL,
+    tax_condition VARCHAR(100) NOT NULL,
+    is_active BOOLEAN DEFAULT true NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- D. TAREAS OPERATIVAS (Kanban / Backlog)
+CREATE TABLE IF NOT EXISTS public.tasks (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
+    client_id UUID REFERENCES public.clients(id) ON DELETE CASCADE NOT NULL,
+    assigned_to UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES public.profiles(id) ON DELETE RESTRICT NOT NULL,
+    priority task_priority DEFAULT 'media' NOT NULL,
+    status task_status DEFAULT 'backlog' NOT NULL,
+    fiscal_due_date DATE NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- E. FICHERO Y TIME TRACKING (Fichaje de Jornada y Registro de Horas)
+CREATE TABLE IF NOT EXISTS public.time_entries (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    task_id UUID REFERENCES public.tasks(id) ON DELETE SET NULL,
+    area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
+    entry_date DATE DEFAULT CURRENT_DATE NOT NULL,
+    clock_in TIME NOT NULL,
+    clock_out TIME,
+    activity_description TEXT,
+    total_hours NUMERIC(4, 2) DEFAULT 0.00 NOT NULL CHECK (total_hours >= 0),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- F. NOTAS E INDICACIONES DEL EQUIPO
+CREATE TABLE IF NOT EXISTS public.team_notes (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    author_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
+    content TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- G. OBJETIVOS Y SPRINTS DE TRABAJO
+CREATE TABLE IF NOT EXISTS public.objectives (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    created_by UUID REFERENCES public.profiles(id) ON DELETE RESTRICT NOT NULL,
+    start_date DATE DEFAULT CURRENT_DATE NOT NULL,
+    due_date DATE NOT NULL,
+    comments TEXT,
+    status objective_status DEFAULT 'pendiente' NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- H. SUB-ACTIVIDADES CHECKLIST DEL OBJETIVO
+CREATE TABLE IF NOT EXISTS public.objective_subtasks (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    objective_id UUID REFERENCES public.objectives(id) ON DELETE CASCADE NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    completed BOOLEAN DEFAULT false NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- ---------------------------------------------------------------------
+-- 3. ÍNDICES OPTIMIZADOS PARA CONSULTAS FRECUENTES
+-- ---------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_profiles_main_area ON public.profiles(main_area_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_area_status ON public.tasks(area_id, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON public.tasks(assigned_to);
+CREATE INDEX IF NOT EXISTS idx_tasks_client ON public.tasks(client_id);
+CREATE INDEX IF NOT EXISTS idx_time_entries_profile_date ON public.time_entries(profile_id, entry_date);
+CREATE INDEX IF NOT EXISTS idx_time_entries_area ON public.time_entries(area_id);
+CREATE INDEX IF NOT EXISTS idx_objectives_user_area ON public.objectives(user_id, area_id);
+CREATE INDEX IF NOT EXISTS idx_subtasks_objective ON public.objective_subtasks(objective_id);
+
+-- ---------------------------------------------------------------------
+-- 4. SEGURIDAD ROW LEVEL SECURITY (RLS) Y POLÍTICAS
+-- ---------------------------------------------------------------------
+
+-- Habilitación de RLS en todas las tablas
+ALTER TABLE public.areas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.work_shifts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.time_logs ENABLE ROW LEVEL SECURITY;
-
--- Política 1: Todos los usuarios pueden ver los clientes y tareas
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Acceso total a clientes para usuarios autenticados" ON public.clients FOR SELECT USING (true);
-
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Ver tareas del estudio" ON public.tasks FOR SELECT USING (true);
+ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.team_notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.objectives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.objective_subtasks ENABLE ROW LEVEL SECURITY;
 
--- Política 2: Perfiles - Los usuarios pueden ver su perfil; Admin y RRHH pueden ver y modificar todos
-CREATE POLICY "Lectura de perfiles propios o por Admin/RRHH" ON public.profiles
-    FOR SELECT USING (
-        auth.uid() = id OR 
-        EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'rrhh')
+-- Políticas de RLS para `areas` (Lectura libre a autenticados, modificación solo admin)
+CREATE POLICY "Lectura de áreas permitida a autenticados" ON public.areas
+    FOR SELECT TO authenticated USING (true);
+
+-- Políticas de RLS para `profiles`
+CREATE POLICY "Lectura de perfiles permitida a autenticados" ON public.profiles
+    FOR SELECT TO authenticated USING (true);
+
+CREATE POLICY "Usuarios pueden actualizar su propio perfil o Admins todo" ON public.profiles
+    FOR UPDATE TO authenticated USING (
+        auth.uid() = id OR EXISTS (
+            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
         )
     );
 
-CREATE POLICY "Modificación de perfiles solo Admin/RRHH" ON public.profiles
-    FOR ALL USING (
+-- Políticas de RLS para `clients`
+CREATE POLICY "Lectura de clientes a autenticados" ON public.clients
+    FOR SELECT TO authenticated USING (true);
+
+CREATE POLICY "Inserción/Modificación de clientes restringida a Admin y Senior" ON public.clients
+    FOR ALL TO authenticated USING (
         EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'rrhh')
+            SELECT 1 FROM public.profiles 
+            WHERE id = auth.uid() AND role IN ('admin', 'senior')
         )
     );
 
--- Política 3: Panel de Gente / Turnos / Fichajes - Restringido para consulta de RRHH/Admin en toda la empresa
-CREATE POLICY "Gestión de fichajes propios" ON public.time_entries
-    FOR ALL USING (
-        user_id = auth.uid() OR
+-- Políticas de RLS para `tasks`
+CREATE POLICY "Lectura de tareas por área del colaborador o Admin" ON public.tasks
+    FOR SELECT TO authenticated USING (
         EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'rrhh')
+            SELECT 1 FROM public.profiles p 
+            WHERE p.id = auth.uid() AND (p.role = 'admin' OR p.main_area_id = tasks.area_id)
         )
     );
 
-CREATE POLICY "Gestión de Tempo Logs propios o por Admin/RRHH" ON public.time_logs
-    FOR ALL USING (
-        user_id = auth.uid() OR
+CREATE POLICY "Creación/Edición de tareas por miembros del área o Admin" ON public.tasks
+    FOR ALL TO authenticated USING (
         EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'rrhh')
+            SELECT 1 FROM public.profiles p 
+            WHERE p.id = auth.uid() AND (p.role = 'admin' OR p.main_area_id = tasks.area_id)
         )
     );
 
-CREATE POLICY "Gestión de Turnos por Admin/RRHH" ON public.work_shifts
-    FOR ALL USING (
-        user_id = auth.uid() OR
-        EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role IN ('admin', 'rrhh')
+-- Políticas de RLS para `time_entries` (Prevención BOLA/IDOR)
+CREATE POLICY "Usuarios pueden ver sus propios fichajes o Admin los de todos" ON public.time_entries
+    FOR SELECT TO authenticated USING (
+        profile_id = auth.uid() OR EXISTS (
+            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
         )
     );
 
--- =====================================================================
--- SEED DATA (DATOS DEMO PARA PRUEBAS E INICIALIZACIÓN)
--- =====================================================================
+CREATE POLICY "Usuarios solo pueden registrar/modificar sus propios fichajes" ON public.time_entries
+    FOR INSERT TO authenticated WITH CHECK (profile_id = auth.uid());
 
--- Clientes Demo
-INSERT INTO public.clients (id, cuit, business_name, tax_condition, contact_email) VALUES
-('c1111111-1111-1111-1111-111111111111', '30-71234567-8', 'TechCorp Argentina S.A.', 'Responsable Inscripto', 'contacto@techcorp.com.ar'),
-('c2222222-2222-2222-2222-222222222222', '30-68912345-4', 'Distribuidora del Sur SRL', 'Responsable Inscripto', 'admin@delsur.com.ar'),
-('c3333333-3333-3333-3333-333333333333', '20-34567890-9', 'Estudio de Diseño Creativo', 'Monotributo', 'info@estudiocreativo.io')
-ON CONFLICT (cuit) DO NOTHING;
+CREATE POLICY "Usuarios solo pueden actualizar sus propios fichajes" ON public.time_entries
+    FOR UPDATE TO authenticated USING (profile_id = auth.uid());
 
--- Perfiles Demo
-INSERT INTO public.profiles (id, email, full_name, role, default_area) VALUES
-('u1111111-1111-1111-1111-111111111111', 'admin@estudiocontable.com', 'Dra. Valeria Gómez (Socia / Admin)', 'admin', 'impositiva'),
-('u2222222-2222-2222-2222-222222222222', 'rrhh@estudiocontable.com', 'Lic. Martin Peralta (Gerente RRHH)', 'rrhh', 'laboral'),
-('u3333333-3333-3333-3333-333333333333', 'junior@estudiocontable.com', 'Carlos Benítez (Analista Junior)', 'junior', 'contable')
-ON CONFLICT (email) DO NOTHING;
+-- Políticas de RLS para `objectives`
+CREATE POLICY "Usuarios ven sus propios objetivos o Admins del sector" ON public.objectives
+    FOR SELECT TO authenticated USING (
+        user_id = auth.uid() OR EXISTS (
+            SELECT 1 FROM public.profiles p 
+            WHERE p.id = auth.uid() AND (p.role = 'admin' OR p.main_area_id = objectives.area_id)
+        )
+    );
 
--- Datos de Fichado e Historial Tempo para el 23/08/2026
-INSERT INTO public.time_entries (id, user_id, entry_date, clock_in, clock_out, status, total_worked_hours) VALUES
-('e1111111-1111-1111-1111-111111111111', 'u3333333-3333-3333-3333-333333333333', '2026-08-23', '2026-08-23 08:00:00-03', '2026-08-23 16:30:00-03', 'completed', 8.50)
-ON CONFLICT (id) DO NOTHING;
+CREATE POLICY "Creación de objetivos exclusiva para Admin" ON public.objectives
+    FOR INSERT TO authenticated WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+        )
+    );
 
-INSERT INTO public.time_logs (user_id, time_entry_id, log_date, start_time, end_time, description, area, client_id) VALUES
-('u3333333-3333-3333-3333-333333333333', 'e1111111-1111-1111-1111-111111111111', '2026-08-23', '08:00', '10:00', 'Ingreso y revisión de liquidaciones IVA AFIP', 'impositiva', 'c1111111-1111-1111-1111-111111111111'),
-('u3333333-3333-3333-3333-333333333333', 'e1111111-1111-1111-1111-111111111111', '2026-08-23', '10:00', '11:30', 'Reunión con Marketing y propuesta cliente nuevo', 'contable', 'c3333333-3333-3333-3333-333333333333'),
-('u3333333-3333-3333-3333-333333333333', 'e1111111-1111-1111-1111-111111111111', '2026-08-23', '12:00', '14:30', 'Liquidación Formulario 931 Sueldos Convenio Comercio', 'laboral', 'c2222222-2222-2222-2222-222222222222'),
-('u3333333-3333-3333-3333-333333333333', 'e1111111-1111-1111-1111-111111111111', '2026-08-23', '14:30', '16:30', 'Auditoría de arqueo de caja y asientos de cierre', 'contable', 'c1111111-1111-1111-1111-111111111111')
-ON CONFLICT (id) DO NOTHING;
+CREATE POLICY "Actualización de estado por el asignado o Admin" ON public.objectives
+    FOR UPDATE TO authenticated USING (
+        user_id = auth.uid() OR EXISTS (
+            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+        )
+    );
 
--- Turnos Futuros para Agosto/Septiembre 2026
-INSERT INTO public.work_shifts (user_id, shift_date, start_time, end_time, assigned_area, notes) VALUES
-('u3333333-3333-3333-3333-333333333333', '2026-08-24', '08:00', '17:00', 'impositiva', 'Cierre DDJJ IVA'),
-('u3333333-3333-3333-3333-333333333333', '2026-08-25', '08:00', '17:00', 'laboral', 'Presentación F.931 AFIP'),
-('u3333333-3333-3333-3333-333333333333', '2026-08-26', '08:00', '17:00', 'contable', 'Balance Anual TechCorp'),
-('u3333333-3333-3333-3333-333333333333', '2026-08-27', '08:00', '17:00', 'vencimientos', 'Presentación IIBB Convenio Multilateral'),
-('u3333333-3333-3333-3333-333333333333', '2026-08-28', '08:00', '17:00', 'societario', 'Trámite IGJ Estatutos')
+-- Políticas de RLS para `objective_subtasks`
+CREATE POLICY "Acceso a sub-actividades por participantes del objetivo" ON public.objective_subtasks
+    FOR ALL TO authenticated USING (
+        EXISTS (
+            SELECT 1 FROM public.objectives o 
+            WHERE o.id = objective_subtasks.objective_id 
+            AND (o.user_id = auth.uid() OR EXISTS (
+                SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+            ))
+        )
+    );
+
+-- ---------------------------------------------------------------------
+-- 5. DATOS SEMILLA DE INICIALIZACIÓN
+-- ---------------------------------------------------------------------
+INSERT INTO public.areas (id, name, description) VALUES
+    ('impositiva', 'Impositiva / Fiscal', 'Liquidación de IVA, Ingresos Brutos, Convenio Multilateral y DDJJ Ganancias.'),
+    ('laboral', 'Laboral / Sueldos', 'Liquidación de Sueldos CCT Comercio/UOCRA, Libro de Sueldos Digital y F.931 AFIP.'),
+    ('contable', 'Contable / Auditoría', 'Cierre de Balances Anuales, Inventarios, Conciliaciones y Dictámenes IGJ.')
 ON CONFLICT (id) DO NOTHING;

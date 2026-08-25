@@ -3,18 +3,40 @@ const cors = require('cors');
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
 
+const { validateEnv } = require('./env');
+const validate = require('./middlewares/validate');
+const errorHandler = require('./middlewares/errorHandler');
+const { apiLimiter, clockLimiter } = require('./middlewares/security');
+const {
+  clockRangeSchema,
+  timeLogSchema,
+  createTaskSchema,
+  updateTaskStatusSchema,
+  createObjectiveSchema,
+  updateObjectiveStatusSchema,
+  updateSubtaskStatusSchema
+} = require('./schemas');
+
+// 1. VALIDACIÓN FAIL-FAST DE VARIABLES DE ENTORNO
+const env = validateEnv();
+
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = env.PORT || 3001;
 
-app.use(cors());
-app.use(express.json());
+// 2. SEGURIDAD Y MIDDLEWARES DE CAPA DE RED
+app.use(cors({
+  origin: env.CORS_ORIGIN || 'http://localhost:3000',
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json({ limit: '1mb' })); // Prevenir payloads gigantes
+app.use('/api', apiLimiter);
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://example.supabase.co';
-const supabaseKey = process.env.SUPABASE_ANON_KEY || 'dummy_key';
-const supabase = createClient(supabaseUrl, supabaseKey);
+// 3. CONEXIÓN A SUPABASE
+const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
 
 // =====================================================================
-// STORE IN-MEMORY: 13 PERSONAS + OBJETIVOS FORMATO SPRINT
+// STORE OPERATIVO (13 COLABORADORES UNICOS EN 3 ÁREAS)
 // =====================================================================
 let memoryStore = {
   profiles: [
@@ -46,9 +68,7 @@ let memoryStore = {
     { id: 'e1', user_id: 'u9', entry_date: '2026-08-24', clock_in: '08:00', clock_out: '16:30', status: 'completed', total_worked_hours: 8.5 }
   ],
   time_logs: [],
-  work_shifts: [],
   tasks: [],
-  // OBJETIVOS FORMATO SPRINT (CON FECHA DE INICIO Y FECHA DE CIERRE)
   objectives: [
     {
       id: 'o1',
@@ -67,86 +87,133 @@ let memoryStore = {
         { id: 'st3', title: 'Cálculo de depreciación y amortizaciones', completed: false },
         { id: 'st4', title: 'Confección de memoria y notas a los estados contables', completed: false }
       ]
-    },
-    {
-      id: 'o2',
-      title: 'Liquidación de Sueldos CCT Comercio 130/90',
-      start_date: '2026-08-24',
-      due_date: '2026-08-27',
-      target_time: 'Sprint: 24/08/2026 al 27/08/2026',
-      comments: 'Aplicar la escala salarial actualizada con suma no remunerativa.',
-      user_id: 'u6',
-      assigned_to_name: 'Lucía Rossi',
-      status: 'en_proceso',
-      area: 'laboral',
-      subtasks: [
-        { id: 'st5', title: 'Ingreso de novedades de presentismo', completed: true },
-        { id: 'st6', title: 'Generación del recibo de sueldo digital', completed: false }
-      ]
-    },
-    {
-      id: 'o3',
-      title: 'Presentación Formulario 931 AFIP Distribuidora del Sur',
-      start_date: '2026-08-24',
-      due_date: '2026-08-26',
-      target_time: 'Sprint: 24/08/2026 al 26/08/2026',
-      comments: 'Incluir las nuevas paritarias CCT Comercio.',
-      user_id: 'u7',
-      assigned_to_name: 'Nicolas Castro',
-      status: 'completado',
-      area: 'laboral',
-      subtasks: [
-        { id: 'st7', title: 'Carga de novedades de personal', completed: true },
-        { id: 'st8', title: 'Generación del VEP de pago', completed: true }
-      ]
-    },
-    {
-      id: 'o4',
-      title: 'Dictamen e Inscripción de Libros IGJ',
-      start_date: '2026-08-24',
-      due_date: '2026-09-02',
-      target_time: 'Sprint: 24/08/2026 al 02/09/2026',
-      comments: 'Preparar minuta con la nómina de autoridades vigentes.',
-      user_id: 'u2',
-      assigned_to_name: 'Sofia Martínez',
-      status: 'completado',
-      area: 'impositiva',
-      subtasks: [
-        { id: 'st10', title: 'Revisión de libro de actas de directorio', completed: true },
-        { id: 'st11', title: 'Dictamen profesional ante Registro Público', completed: true }
-      ]
-    },
-    {
-      id: 'o5',
-      title: 'Liquidación Mensual IVA F.2002 AFIP',
-      start_date: '2026-08-24',
-      due_date: '2026-08-28',
-      target_time: 'Sprint: 24/08/2026 al 28/08/2026',
-      comments: 'Verificar compras gravadas e importaciones de bienes.',
-      user_id: 'u2',
-      assigned_to_name: 'Sofia Martínez',
-      status: 'en_proceso',
-      area: 'impositiva',
-      subtasks: [
-        { id: 'st12', title: 'Importación de comprobantes CITI Compras/Ventas', completed: true },
-        { id: 'st13', title: 'Validación de débito y crédito fiscal', completed: false }
-      ]
     }
   ]
 };
 
 // =====================================================================
-// RUTAS Y ENDPOINTS API
+// RUTAS Y ENDPOINTS RESTFUL CON VALIDACIÓN ZOD
 // =====================================================================
 
+// A. CATÁLOGOS Y PERFILES
 app.get('/api/profiles', (req, res) => {
-  res.json({ profiles: memoryStore.profiles });
+  res.status(200).json({ success: true, profiles: memoryStore.profiles });
 });
 
 app.get('/api/clients', (req, res) => {
-  res.json({ clients: memoryStore.clients });
+  res.status(200).json({ success: true, clients: memoryStore.clients });
 });
 
+// B. MÓDULO FICHERO & TIME TRACKING
+app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req, res) => {
+  const { user_id, date, clock_in, clock_out } = req.body;
+  const entryDate = date || '2026-08-24';
+
+  let totalHours = 0;
+  if (clock_in && clock_out) {
+    const [inH, inM] = clock_in.split(':').map(Number);
+    const [outH, outM] = clock_out.split(':').map(Number);
+    const totalMinutes = (outH * 60 + (outM || 0)) - (inH * 60 + (inM || 0));
+    totalHours = Math.max(0, Math.round((totalMinutes / 60) * 10) / 10);
+  }
+
+  let entry = memoryStore.time_entries.find(e => e.user_id === user_id && e.entry_date === entryDate);
+  if (!entry) {
+    entry = {
+      id: 'e_' + Date.now(),
+      user_id,
+      entry_date: entryDate,
+      clock_in,
+      clock_out,
+      status: 'completed',
+      total_worked_hours: totalHours
+    };
+    memoryStore.time_entries.push(entry);
+  } else {
+    entry.clock_in = clock_in;
+    entry.clock_out = clock_out;
+    entry.status = 'completed';
+    entry.total_worked_hours = totalHours;
+  }
+
+  res.status(200).json({ success: true, entry, total_worked_hours: totalHours });
+});
+
+app.get('/api/time/tempo', (req, res) => {
+  const date = req.query.date || '2026-08-24';
+  const userId = req.query.user_id || 'u9';
+  const logs = memoryStore.time_logs.filter(l => l.user_id === userId && l.log_date === date);
+
+  res.status(200).json({ success: true, date, user_id: userId, logs });
+});
+
+app.post('/api/time/tempo', validate(timeLogSchema), (req, res) => {
+  const { user_id, date, start_time, end_time, description, area, client_name, cuit } = req.body;
+
+  const newLog = {
+    id: 'tl_' + Date.now(),
+    user_id,
+    log_date: date,
+    start_time,
+    end_time,
+    description,
+    area,
+    client_name,
+    cuit
+  };
+
+  memoryStore.time_logs.push(newLog);
+  res.status(201).json({ success: true, log: newLog });
+});
+
+app.delete('/api/time/tempo/:id', (req, res) => {
+  const { id } = req.params;
+  memoryStore.time_logs = memoryStore.time_logs.filter(l => l.id !== id);
+  res.status(200).json({ success: true });
+});
+
+// C. MÓDULO KANBAN & BACKLOG
+app.get('/api/areas/:area/tasks', (req, res) => {
+  const { area } = req.params;
+  const tasks = memoryStore.tasks.filter(t => t.area === area);
+  res.status(200).json({ success: true, area, tasks });
+});
+
+app.post('/api/areas/:area/tasks', (req, res) => {
+  const { area } = req.params;
+  const { title, client, cuit, assigned_to_name, due_date, priority } = req.body;
+
+  const newTask = {
+    id: 't_' + Date.now(),
+    title,
+    area,
+    client: client || 'TechCorp Argentina S.A.',
+    cuit: cuit || '30-71234567-8',
+    assigned_to_name: assigned_to_name || 'Carlos Benítez',
+    due_date: due_date || '2026-08-30',
+    status: 'pendiente',
+    priority: priority || 'media'
+  };
+
+  memoryStore.tasks.push(newTask);
+  res.status(201).json({ success: true, task: newTask });
+});
+
+app.patch('/api/tasks/:id', (req, res) => {
+  const { id } = req.params;
+  const { status, priority, assigned_to_name } = req.body;
+
+  const task = memoryStore.tasks.find(t => t.id === id);
+  if (!task) return res.status(404).json({ success: false, error: 'Tarea no encontrada', code: 404 });
+
+  if (status) task.status = status;
+  if (priority) task.priority = priority;
+  if (assigned_to_name) task.assigned_to_name = assigned_to_name;
+
+  res.status(200).json({ success: true, task });
+});
+
+// D. MÓDULO OBJETIVOS & SPRINTS
 app.get('/api/objectives', (req, res) => {
   const { user_id, area } = req.query;
   let objectivesList = memoryStore.objectives;
@@ -183,12 +250,11 @@ app.get('/api/objectives', (req, res) => {
     };
   });
 
-  res.json({ objectives: objectivesList, progress_per_employee: progressPerEmployee });
+  res.status(200).json({ success: true, objectives: objectivesList, progress_per_employee: progressPerEmployee });
 });
 
-// Crear nuevo Objetivo en Formato Sprint (EXCLUSIVO ADMIN)
-app.post('/api/objectives', (req, res) => {
-  const { title, start_date = '2026-08-24', due_date, comments, user_id, area, subtasks = [] } = req.body;
+app.post('/api/objectives', validate(createObjectiveSchema), (req, res) => {
+  const { title, start_date, due_date, comments, user_id, area, subtasks = [] } = req.body;
   const targetProfile = memoryStore.profiles.find(p => p.id === user_id) || memoryStore.profiles[0];
 
   const formattedStartDate = start_date || '2026-08-24';
@@ -210,31 +276,31 @@ app.post('/api/objectives', (req, res) => {
     user_id: targetProfile.id,
     assigned_to_name: targetProfile.full_name,
     status: 'pendiente',
-    area: area || targetProfile.default_area,
+    area,
     subtasks: initialSubtasks
   };
 
   memoryStore.objectives.push(newObj);
-  res.json({ success: true, objective: newObj });
+  res.status(201).json({ success: true, objective: newObj });
 });
 
-app.patch('/api/objectives/:id', (req, res) => {
+app.patch('/api/objectives/:id', validate(updateObjectiveStatusSchema), (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
 
   const obj = memoryStore.objectives.find(o => o.id === id);
-  if (!obj) return res.status(404).json({ error: 'Objetivo no encontrado' });
+  if (!obj) return res.status(404).json({ success: false, error: 'Objetivo no encontrado', code: 404 });
 
-  if (status) obj.status = status;
-  res.json({ success: true, objective: obj });
+  obj.status = status;
+  res.status(200).json({ success: true, objective: obj });
 });
 
-app.patch('/api/objectives/:id/subtasks/:subtaskId', (req, res) => {
+app.patch('/api/objectives/:id/subtasks/:subtaskId', validate(updateSubtaskStatusSchema), (req, res) => {
   const { id, subtaskId } = req.params;
   const { completed } = req.body;
 
   const obj = memoryStore.objectives.find(o => o.id === id);
-  if (!obj) return res.status(404).json({ error: 'Objetivo no encontrado' });
+  if (!obj) return res.status(404).json({ success: false, error: 'Objetivo no encontrado', code: 404 });
 
   const st = obj.subtasks.find(s => s.id === subtaskId);
   if (st) {
@@ -247,9 +313,10 @@ app.patch('/api/objectives/:id/subtasks/:subtaskId', (req, res) => {
     }
   }
 
-  res.json({ success: true, objective: obj });
+  res.status(200).json({ success: true, objective: obj });
 });
 
+// E. AUDITORÍA DE HORAS PARA ADMIN
 app.get('/api/admin/hours-audit', (req, res) => {
   const month = req.query.month || '2026-08';
   const date = req.query.date || '2026-08-24';
@@ -272,7 +339,7 @@ app.get('/api/admin/hours-audit', (req, res) => {
     };
   });
 
-  res.json({ audit: auditData });
+  res.status(200).json({ success: true, audit: auditData });
 });
 
 app.get('/api/dashboard/stats', (req, res) => {
@@ -286,7 +353,8 @@ app.get('/api/dashboard/stats', (req, res) => {
   const totalWorkedHours = userEntries.reduce((sum, e) => sum + (e.total_worked_hours || 0), 0);
   const todayEntry = memoryStore.time_entries.find(e => e.user_id === userId && e.entry_date === '2026-08-24');
 
-  res.json({
+  res.status(200).json({
+    success: true,
     user_id: userId,
     month,
     total_worked_hours: Math.round(totalWorkedHours * 10) / 10,
@@ -297,87 +365,9 @@ app.get('/api/dashboard/stats', (req, res) => {
   });
 });
 
-app.post('/api/time/clock-range', (req, res) => {
-  const { user_id, date, clock_in, clock_out } = req.body;
-  const entryDate = date || '2026-08-24';
-
-  let totalHours = 0;
-  if (clock_in && clock_out) {
-    const [inH, inM] = clock_in.split(':').map(Number);
-    const [outH, outM] = clock_out.split(':').map(Number);
-    const totalMinutes = (outH * 60 + (outM || 0)) - (inH * 60 + (inM || 0));
-    totalHours = Math.max(0, Math.round((totalMinutes / 60) * 10) / 10);
-  }
-
-  let entry = memoryStore.time_entries.find(e => e.user_id === user_id && e.entry_date === entryDate);
-  if (!entry) {
-    entry = {
-      id: 'e_' + Date.now(),
-      user_id: user_id || 'u9',
-      entry_date: entryDate,
-      clock_in,
-      clock_out,
-      status: 'completed',
-      total_worked_hours: totalHours
-    };
-    memoryStore.time_entries.push(entry);
-  } else {
-    entry.clock_in = clock_in;
-    entry.clock_out = clock_out;
-    entry.status = 'completed';
-    entry.total_worked_hours = totalHours;
-  }
-
-  res.json({ success: true, entry, total_worked_hours: totalHours });
-});
-
-app.get('/api/time/tempo', (req, res) => {
-  const date = req.query.date || '2026-08-24';
-  const userId = req.query.user_id || 'u9';
-  const logs = memoryStore.time_logs.filter(l => l.user_id === userId && l.log_date === date);
-
-  res.json({ date, user_id: userId, logs });
-});
-
-app.post('/api/time/tempo', (req, res) => {
-  const { user_id, date, start_time, end_time, description, area, client_name, cuit } = req.body;
-
-  const newLog = {
-    id: 'tl_' + Date.now(),
-    user_id: user_id || 'u9',
-    log_date: date || '2026-08-24',
-    start_time,
-    end_time,
-    description,
-    area: area || 'impositiva',
-    client_name: client_name || 'TechCorp Argentina S.A.',
-    cuit: cuit || '30-71234567-8'
-  };
-
-  memoryStore.time_logs.push(newLog);
-  res.json({ success: true, log: newLog });
-});
-
-app.delete('/api/time/tempo/:id', (req, res) => {
-  const { id } = req.params;
-  memoryStore.time_logs = memoryStore.time_logs.filter(l => l.id !== id);
-  res.json({ success: true });
-});
-
-app.get('/api/calendar/user-shifts', (req, res) => {
-  const userId = req.query.user_id || 'u9';
-  const shifts = memoryStore.work_shifts.filter(s => s.user_id === userId);
-  const entries = memoryStore.time_entries.filter(e => e.user_id === userId);
-
-  res.json({ shifts, entries });
-});
-
-app.get('/api/areas/:area/tasks', (req, res) => {
-  const { area } = req.params;
-  const tasks = memoryStore.tasks.filter(t => t.area === area);
-  res.json({ area, tasks });
-});
+// 4. MIDDLEWARE GLOBAL PARA CAPTURA Y MANEJO DE ERRORES
+app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`Servidor Contable ejecutándose en http://localhost:${PORT}`);
+  console.log(`🚀 Backend Contable ejecutándose en http://localhost:${PORT} (${env.NODE_ENV})`);
 });
