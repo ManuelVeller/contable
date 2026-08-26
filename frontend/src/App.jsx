@@ -8,6 +8,7 @@ import TeamDirectoryNotes from './components/TeamDirectoryNotes';
 import AdminDashboardView from './components/AdminDashboardView';
 import AdminObjectivesView from './components/AdminObjectivesView';
 import UserObjectivesKanban from './components/UserObjectivesKanban';
+import { API_BASE } from './config';
 
 export default function App() {
   const initialPath = window.location.pathname.replace('/', '') || 'impositiva';
@@ -37,7 +38,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/profiles')
+    fetch(`${API_BASE}/api/profiles`)
       .then(res => res.json())
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
@@ -47,7 +48,7 @@ export default function App() {
       })
       .catch(err => console.error(err));
 
-    fetch('/api/clients')
+    fetch(`${API_BASE}/api/clients`)
       .then(res => res.json())
       .then(data => {
         if (data.clients) setClients(data.clients);
@@ -58,12 +59,12 @@ export default function App() {
   const loadDashboardData = () => {
     if (!currentUser) return;
 
-    fetch(`/api/dashboard/stats?user_id=${currentUser.id}&month=2026-08`)
+    fetch(`${API_BASE}/api/dashboard/stats?user_id=${currentUser.id}&month=2026-08`)
       .then(res => res.json())
       .then(data => setStats(data))
       .catch(err => console.error(err));
 
-    fetch(`/api/time/tempo?user_id=${currentUser.id}&date=${selectedDate}`)
+    fetch(`${API_BASE}/api/time/tempo?user_id=${currentUser.id}&date=${selectedDate}`)
       .then(res => res.json())
       .then(data => setTempoData(data))
       .catch(err => console.error(err));
@@ -75,7 +76,7 @@ export default function App() {
 
   const handleClockRangeSubmit = ({ clock_in, clock_out }) => {
     if (!currentUser) return;
-    fetch('/api/time/clock-range', {
+    fetch(`${API_BASE}/api/time/clock-range`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -91,7 +92,7 @@ export default function App() {
 
   const handleAddLog = (newLog) => {
     if (!currentUser) return;
-    fetch('/api/time/tempo', {
+    fetch(`${API_BASE}/api/time/tempo`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...newLog, user_id: currentUser.id })
@@ -101,13 +102,13 @@ export default function App() {
   };
 
   const handleDeleteLog = (id) => {
-    fetch(`/api/time/tempo/${id}`, { method: 'DELETE' })
+    fetch(`${API_BASE}/api/time/tempo/${id}`, { method: 'DELETE' })
       .then(res => res.json())
       .then(() => loadDashboardData());
   };
 
   const handleSaveNotes = (userId, notesText) => {
-    fetch('/api/people/notes', {
+    fetch(`${API_BASE}/api/people/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: userId, notes: notesText })

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Target, Plus, CheckCircle2, Clock, MessageSquare, User, TrendingUp, Calendar } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function AdminObjectivesView({ profiles, activeArea }) {
   const [employeeProgress, setEmployeeProgress] = useState([]);
@@ -16,7 +17,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
   const areaProfiles = profiles.filter(p => p.default_area === activeArea);
 
   const fetchObjectivesData = () => {
-    fetch(`/api/objectives?area=${activeArea}`)
+    fetch(`${API_BASE}/api/objectives?area=${activeArea}`)
       .then(res => res.json())
       .then(data => {
         if (data.progress_per_employee) {
@@ -46,7 +47,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
     if (subtask1.trim()) subtasksArray.push({ id: 'st_' + Date.now() + '_1', title: subtask1, completed: false });
     if (subtask2.trim()) subtasksArray.push({ id: 'st_' + Date.now() + '_2', title: subtask2, completed: false });
 
-    fetch('/api/objectives', {
+    fetch(`${API_BASE}/api/objectives`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

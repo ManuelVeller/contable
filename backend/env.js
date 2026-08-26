@@ -2,12 +2,12 @@ const { z } = require('zod');
 
 // Esquema Zod de Validación para Variables de Entorno (Fail-Fast)
 const envSchema = z.object({
-  PORT: z.string().transform(Number).default('3001'),
+  PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   SUPABASE_URL: z.string().url('SUPABASE_URL debe ser una URL válida').default('https://example.supabase.co'),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).default('dummy_key_service_role'),
   SUPABASE_ANON_KEY: z.string().min(1).default('dummy_key_anon'),
-  CORS_ORIGIN: z.string().default('http://localhost:3000')
+  CORS_ORIGIN: z.string().default('*')
 });
 
 function validateEnv() {

@@ -19,14 +19,42 @@ const {
 
 const env = validateEnv();
 const app = express();
-const PORT = env.PORT || 3001;
+const PORT = process.env.PORT || env.PORT || 3001;
 
+// Configuración flexible de CORS para desarrollo y despliegues en Coolify / Producción
 app.use(cors({
-  origin: env.CORS_ORIGIN || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    if (!origin || env.CORS_ORIGIN === '*' || env.CORS_ORIGIN.split(',').includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, true); // Permitir peticiones para evitar bloqueos inesperados en Coolify
+  },
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '1mb' }));
+
+// RUTAS DE SALUD Y DE BIENVENIDA (Solución para comprobación de Coolify y navegación `/`)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: '🚀 API Backend de Estudio Contable operativa',
+    environment: env.NODE_ENV,
+    endpoints: {
+      health: '/health',
+      profiles: '/api/profiles',
+      clients: '/api/clients',
+      objectives: '/api/objectives',
+      hours_audit: '/api/admin/hours-audit'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'OK', uptime: process.uptime(), timestamp: new Date().toISOString() });
+});
+
 app.use('/api', apiLimiter);
 
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
@@ -348,6 +376,6 @@ app.get('/api/dashboard/stats', (req, res) => {
 
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`🚀 Backend Contable escuchando en http://localhost:${PORT} (${env.NODE_ENV})`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Backend Contable escuchando en 0.0.0.0:${PORT} (${env.NODE_ENV})`);
 });

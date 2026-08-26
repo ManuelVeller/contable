@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Target, Clock, MessageSquare, CheckCircle2, ArrowRight, CheckSquare, Square, Calendar } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function UserObjectivesKanban({ currentUser }) {
   const [objectives, setObjectives] = useState([]);
@@ -7,7 +8,7 @@ export default function UserObjectivesKanban({ currentUser }) {
 
   const fetchUserObjectives = () => {
     setLoading(true);
-    fetch(`/api/objectives?user_id=${currentUser.id}`)
+    fetch(`${API_BASE}/api/objectives?user_id=${currentUser.id}`)
       .then(res => res.json())
       .then(data => {
         if (data.objectives) setObjectives(data.objectives);
@@ -24,7 +25,7 @@ export default function UserObjectivesKanban({ currentUser }) {
   }, [currentUser.id]);
 
   const handleUpdateStatus = (objectiveId, newStatus) => {
-    fetch(`/api/objectives/${objectiveId}`, {
+    fetch(`${API_BASE}/api/objectives/${objectiveId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: newStatus })
@@ -34,7 +35,7 @@ export default function UserObjectivesKanban({ currentUser }) {
   };
 
   const handleToggleSubtask = (objectiveId, subtaskId, currentCompleted) => {
-    fetch(`/api/objectives/${objectiveId}/subtasks/${subtaskId}`, {
+    fetch(`${API_BASE}/api/objectives/${objectiveId}/subtasks/${subtaskId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ completed: !currentCompleted })

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar as CalendarIcon, Clock, CheckCircle2, Coffee, Briefcase } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function UserWorkCalendar({ currentUser }) {
   const [shifts, setShifts] = useState([]);
   const [entries, setEntries] = useState([]);
 
   useEffect(() => {
-    fetch(`/api/calendar/user-shifts?user_id=${currentUser.id}`)
+    fetch(`${API_BASE}/api/calendar/user-shifts?user_id=${currentUser.id}`)
       .then(res => res.json())
       .then(data => {
         if (data.shifts) setShifts(data.shifts);

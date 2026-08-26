@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, CheckSquare, ListFilter, User, Building2 } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
   const [tasks, setTasks] = useState([]);
@@ -12,7 +13,7 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
   const [newPriority, setNewPriority] = useState('media');
 
   const fetchTasks = () => {
-    fetch(`/api/areas/${activeArea}/tasks`)
+    fetch(`${API_BASE}/api/areas/${activeArea}/tasks`)
       .then(res => res.json())
       .then(data => {
         if (data.tasks) setTasks(data.tasks);
@@ -29,7 +30,7 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
 
     const selectedClient = clients.find(c => c.cuit === newClientCuit) || clients[0];
 
-    fetch(`/api/areas/${activeArea}/tasks`, {
+    fetch(`${API_BASE}/api/areas/${activeArea}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -49,7 +50,7 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
   };
 
   const handleUpdateStatus = (taskId, newStatus) => {
-    fetch(`/api/tasks/${taskId}`, {
+    fetch(`${API_BASE}/api/tasks/${taskId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: newStatus })

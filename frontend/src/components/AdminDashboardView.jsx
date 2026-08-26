@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Users, Clock, Plus, Filter, CheckCircle2, AlertCircle, Building2, User, ListFilter } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function AdminDashboardView({ activeArea, profiles, clients }) {
   const [auditData, setAuditData] = useState([]);
@@ -15,7 +16,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
 
   const fetchAuditData = () => {
     setLoading(true);
-    fetch('/api/admin/hours-audit?month=2026-08&date=2026-08-24')
+    fetch(`${API_BASE}/api/admin/hours-audit?month=2026-08&date=2026-08-24`)
       .then(res => res.json())
       .then(data => {
         if (data.audit) setAuditData(data.audit);
@@ -37,7 +38,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
 
     const selectedClient = clients.find(c => c.cuit === backlogClientCuit) || clients[0];
 
-    fetch(`/api/areas/${backlogArea}/tasks`, {
+    fetch(`${API_BASE}/api/areas/${backlogArea}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
