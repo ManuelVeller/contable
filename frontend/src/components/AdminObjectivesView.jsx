@@ -15,7 +15,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
   const [subtask2, setSubtask2] = useState('Paso 2: Validación y cierre formal del entregable');
 
   const areaProfiles = profiles.filter(
-    p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2'
+    p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3')
   );
 
   const fetchObjectivesData = () => {
@@ -24,9 +24,9 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
       .then(data => {
         if (data.progress_per_employee) {
           const sanitizedProgress = data.progress_per_employee
-            .filter(item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.full_name.includes('Perfil 1') || item.profile.full_name.includes('Perfil 2'))
+            .filter(item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.id === 'u3' || item.profile.full_name.includes('Perfil 1') || item.profile.full_name.includes('Perfil 2') || item.profile.full_name.includes('Perfil 3'))
             .map(item => {
-              const num = item.profile.id === 'u1' ? 1 : 2;
+              const num = item.profile.id === 'u1' ? 1 : item.profile.id === 'u2' ? 2 : 3;
               return {
                 ...item,
                 profile: {

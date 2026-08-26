@@ -15,7 +15,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   // Form for Admin to add task directly to Backlog
   const [backlogTitle, setBacklogTitle] = useState('');
   const [backlogArea, setBacklogArea] = useState(activeArea || 'impositiva');
-  const [backlogClientText, setBacklogClientText] = useState('TechCorp Argentina S.A.');
+  const [backlogClientText, setBacklogClientText] = useState('');
   const [backlogAssignee, setBacklogAssignee] = useState('Perfil 2');
   const [backlogDueDate, setBacklogDueDate] = useState('2026-08-30');
   const [backlogPriority, setBacklogPriority] = useState('alta');
@@ -27,9 +27,9 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
       .then(data => {
         if (data.audit) {
           const sanitized = data.audit
-            .filter(item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.full_name.includes('Perfil 1') || item.profile.full_name.includes('Perfil 2'))
+            .filter(item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.id === 'u3' || item.profile.full_name.includes('Perfil 1') || item.profile.full_name.includes('Perfil 2') || item.profile.full_name.includes('Perfil 3'))
             .map(item => {
-              const num = item.profile.id === 'u1' ? 1 : 2;
+              const num = item.profile.id === 'u1' ? 1 : item.profile.id === 'u2' ? 2 : 3;
               return {
                 ...item,
                 profile: {
@@ -59,7 +59,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
       .then(res => res.json())
       .then(data => {
         if (data && data.profile) {
-          const num = data.profile.id === 'u1' ? 1 : 2;
+          const num = data.profile.id === 'u1' ? 1 : data.profile.id === 'u2' ? 2 : 3;
           data.profile.full_name = `Perfil ${num}`;
           data.profile.email = `perfil${num}@mail.com`;
         }
@@ -176,7 +176,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               onChange={(e) => setBacklogAssignee(e.target.value)}
             >
               {profiles
-                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2'))
+                .filter(p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3'))
                 .map(p => (
                   <option key={p.id} value={p.full_name}>
                     {p.full_name}
@@ -375,7 +375,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                     onChange={(e) => handleUserChangeForSummary(e.target.value)}
                   >
                     {profiles
-                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2'))
+                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3'))
                       .map(p => (
                         <option key={p.id} value={p.id}>
                           {p.full_name} ({p.role === 'admin' ? 'Admin' : 'Colaborador'})
@@ -428,7 +428,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               {/* SECCIÓN RECUENTO DÍA A DÍA (01/07/2026 A 31/07/2026) */}
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" /> Control Diario: Fichador de Jornada & Actividades de Fichero (Perfil 2)
+                  <Calendar className="w-4 h-4 text-indigo-600" /> Control Diario: Fichar Jornada & Actividades de Fichero ({monthlySummaryData.profile?.full_name || 'Perfil'})
                 </h4>
 
                 <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-80">
@@ -436,7 +436,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                     <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
                       <tr>
                         <th className="p-2.5">Día Fecha</th>
-                        <th className="p-2.5">Fichador de Jornada</th>
+                        <th className="p-2.5">Fichar Jornada</th>
                         <th className="p-2.5">Horas Fichadas</th>
                         <th className="p-2.5">Cliente</th>
                         <th className="p-2.5">Actividades de la Jornada (Fichero & Horas)</th>

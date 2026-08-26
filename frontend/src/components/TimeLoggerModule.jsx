@@ -14,7 +14,7 @@ export default function TimeLoggerModule({
   const { total_worked_hours = 0, target_monthly_hours = 160, percentage_completed = 0, today_entry } = stats || {};
 
   const [description, setDescription] = useState('');
-  const [clientNameText, setClientNameText] = useState('TechCorp Argentina S.A.');
+  const [clientNameText, setClientNameText] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
 
@@ -53,14 +53,14 @@ export default function TimeLoggerModule({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* TARJETA DE AUDITORÍA Y ESTADO DEL FICHADOR EN CONJUNTO CON FICHERO */}
+      {/* TARJETA SUPERIOR RESUMEN DE JORNADA */}
       <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-indigo-50 rounded-xl text-indigo-600 border border-indigo-100">
-            <Clock className="w-5 h-5" />
+            <Clock className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Estado de Fichado de Jornada</h3>
+            <h2 className="text-base font-bold text-slate-900">Control & Carga de Fichero de Horas</h2>
             <p className="text-xs text-slate-500">
               {isClockOutDone ? (
                 <span>
@@ -72,7 +72,7 @@ export default function TimeLoggerModule({
                 </span>
               ) : (
                 <span className="text-amber-700 font-semibold">
-                  ⚠️ Aún no has iniciado la jornada en el Fichador de Jornada.
+                  ⚠️ Aún no has iniciado la jornada en Fichar Jornada.
                 </span>
               )}
             </p>

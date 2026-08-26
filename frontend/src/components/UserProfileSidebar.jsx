@@ -108,7 +108,7 @@ export default function UserProfileSidebar({ currentUser, onClockRangeSubmit, to
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-indigo-600" />
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Fichador de Jornada</h3>
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Fichar Jornada</h3>
           </div>
 
           <span className={`text-[9px] font-bold font-mono px-2 py-0.5 rounded-full uppercase border ${

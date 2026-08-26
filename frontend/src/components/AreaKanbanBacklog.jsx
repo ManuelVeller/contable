@@ -7,7 +7,7 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
   const [viewMode, setViewMode] = useState('kanban');
 
   const [newTitle, setNewTitle] = useState('');
-  const [newClientText, setNewClientText] = useState('TechCorp Argentina S.A.');
+  const [newClientText, setNewClientText] = useState('');
   const [newAssignee, setNewAssignee] = useState('Perfil 2');
   const [newDueDate, setNewDueDate] = useState('2026-08-30');
   const [newPriority, setNewPriority] = useState('media');
@@ -145,7 +145,7 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
               onChange={(e) => setNewAssignee(e.target.value)}
             >
               {profiles
-                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                .filter(p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3'))
                 .map(p => (
                   <option key={p.id} value={p.full_name}>
                     {p.full_name}

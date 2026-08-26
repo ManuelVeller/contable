@@ -84,9 +84,7 @@ let memoryStore = {
     { id: 'c2', cuit: '30-68912345-4', business_name: 'Distribuidora del Sur SRL', tax_condition: 'Responsable Inscripto' },
     { id: 'c3', cuit: '20-34567890-9', business_name: 'Estudio Creativo Mono', tax_condition: 'Monotributo' }
   ],
-  time_entries: [
-    { id: 'e1', user_id: 'u1', entry_date: '2026-08-24', clock_in: '08:00', clock_out: '16:30', status: 'completed', total_worked_hours: 8.5 }
-  ],
+  time_entries: [],
   time_logs: [],
   tasks: [
     { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 2', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
@@ -485,26 +483,54 @@ app.patch('/api/objectives/:id/subtasks/:subtaskId', validate(updateSubtaskStatu
   res.status(200).json({ success: true, objective: obj });
 });
 
-// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) INVENTADO DE PERFIL 2
+// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) CON ACTIVIDADES DE REUNIÓN IMPOSITIVA, CONTRATOS Y SERVICIOS
 app.get('/api/admin/monthly-summary', (req, res) => {
   const userId = req.query.user_id || 'u2';
 
+  let num = 2;
+  let clockInTime = '08:30 hs';
+  let clockOutTime = '16:30 hs';
+  let role = 'usuario';
+
+  if (userId === 'u1') {
+    num = 1;
+    clockInTime = '08:00 hs';
+    clockOutTime = '16:00 hs';
+    role = 'admin';
+  } else if (userId === 'u3') {
+    num = 3;
+    clockInTime = '09:00 hs';
+    clockOutTime = '17:00 hs';
+    role = 'usuario';
+  }
+
   const profile = {
-    id: 'u2',
-    email: 'perfil2@mail.com',
-    full_name: 'Perfil 2',
-    role: 'usuario',
+    id: `u${num}`,
+    email: `perfil${num}@mail.com`,
+    full_name: `Perfil ${num}`,
+    role,
     default_area: 'impositiva',
-    notes: 'Liquidación de IVA, Sueldos y Convenio Multilateral.'
+    notes: 'Supervisión, liquidación impositiva y servicios contables.'
   };
 
-  const sampleActivities = [
-    `08:30 - 12:30 hs: Procesamiento de comprobantes de compras y retenciones CITI | 13:30 - 16:30 hs: Carga de libro IVA Digital y conciliación de alícuotas`,
-    `08:30 - 12:00 hs: Liquidación quincenal CCT Comercio 130/75 | 13:00 - 16:30 hs: Presentación de Formulario 931 AFIP y emisión de VEPs`,
-    `08:30 - 13:00 hs: Confección de Borrador DDJJ IVA F.2002 | 14:00 - 16:30 hs: Cálculo e ingreso de anticipos de Impuesto a las Ganancias`,
-    `08:30 - 12:30 hs: Liquidación Convenio Multilateral Formulario CM03 | 13:30 - 16:30 hs: Conciliación de cuentas corrientes e IIBB`,
-    `08:30 - 12:00 hs: Auditoría de rubros laborales | 13:00 - 16:30 hs: Carga de novedades en Libro Sueldos Digital AFIP`,
-    `08:30 - 13:00 hs: Conciliación bancaria mensual y arqueos | 14:00 - 16:30 hs: Asientos de cierre de mes e informe final`
+  const sampleActivities = num === 2 ? [
+    `08:30 - 10:30 hs: Reunión impositiva sobre planificación fiscal mensual | 10:30 - 13:00 hs: Revisión de contratos comerciales y cláusulas tributarias | 14:00 - 16:30 hs: Prestación de servicios de liquidación IVA y CITI`,
+    `08:30 - 11:30 hs: Redacción y auditoría de contratos de locación de servicios | 12:30 - 16:30 hs: Carga de comprobantes en AFIP y verificación de retenciones`,
+    `08:30 - 10:00 hs: Reunión impositiva técnica con el equipo | 10:00 - 13:00 hs: Confección de borrador DDJJ IVA F.2002 | 14:00 - 16:30 hs: Presentación de Formulario 931 AFIP y emisión de VEPs`,
+    `08:30 - 12:30 hs: Servicios de liquidación Convenio Multilateral CM03 | 13:30 - 16:30 hs: Análisis de contratos de proveedores e Ingresos Brutos`,
+    `08:30 - 11:00 hs: Reunión impositiva de cierre quincenal | 11:00 - 13:00 hs: Auditoría de contratos de trabajo | 14:00 - 16:30 hs: Carga de novedades en Libro Sueldos Digital AFIP`,
+    `08:30 - 12:30 hs: Prestación de servicios de conciliación bancaria y arqueos | 13:30 - 16:30 hs: Asientos de cierre de mes e informe final de auditoría`
+  ] : num === 3 ? [
+    `09:00 - 11:00 hs: Reunión impositiva sobre regímenes de percepción | 11:00 - 13:00 hs: Revisión de contratos de suministros y servicios | 14:00 - 17:00 hs: Carga de percepciones en sistemas AFIP`,
+    `09:00 - 12:00 hs: Servicios de análisis de costos y facturación | 13:00 - 17:00 hs: Redacción de contratos de comodato y servicios profesionales`,
+    `09:00 - 11:30 hs: Reunión impositiva de actualización normativa | 12:30 - 17:00 hs: Liquidación de Ingresos Brutos Convenio Multilateral CM03`,
+    `09:00 - 12:30 hs: Servicios de conciliación de cuentas corrientes de clientes | 13:30 - 17:00 hs: Control de contratos y emisión de VEPs impositivos`,
+    `09:00 - 11:00 hs: Reunión impositiva con clientes corporativos | 11:00 - 13:00 hs: Auditoría de contratos de locación | 14:00 - 17:00 hs: Confección de Borrador IVA F.2002`,
+    `09:00 - 13:00 hs: Prestación de servicios de cierre contable y amortizaciones | 14:00 - 17:00 hs: Archivo digital y reporte de control mensual`
+  ] : [
+    `08:00 - 10:00 hs: Reunión impositiva de dirección del estudio | 10:00 - 12:30 hs: Supervisión de contratos principales y poderes | 13:30 - 16:00 hs: Auditoría general de servicios prestados`,
+    `08:00 - 11:00 hs: Revisión de contratos de grandes contribuyentes | 12:00 - 16:00 hs: Control de cierres de IVA y Ganancias del equipo`,
+    `08:00 - 10:30 hs: Reunión impositiva técnica sobre inspecciones AFIP | 11:30 - 16:00 hs: Supervisión de balances anuales IGJ y servicios del mes`
   ];
 
   const julyDays = [];
@@ -529,8 +555,8 @@ app.get('/api/admin/monthly-summary', (req, res) => {
       date_formatted: `${formattedDay}/07/2026`,
       date_str: dateStr,
       is_weekend: isWeekend,
-      fichador_ingreso: isWeekend ? '-' : '08:30 hs',
-      fichador_egreso: isWeekend ? '-' : '16:30 hs',
+      fichador_ingreso: isWeekend ? '-' : clockInTime,
+      fichador_egreso: isWeekend ? '-' : clockOutTime,
       worked_hours: isWeekend ? 0.0 : 8.0,
       client: isWeekend ? 'Día Franco / Descanso' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
       actividades_jornada: activityText
@@ -540,33 +566,33 @@ app.get('/api/admin/monthly-summary', (req, res) => {
   const julyObjectives = [
     {
       id: 'j1',
-      title: '1. Liquidación Mensual Impuesto a las Ganancias e IVA F.2002 (Julio 2026)',
+      title: '1. Reunión Impositiva & Planificación Fiscal (Julio 2026)',
       period: '01/07/2026 a 15/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 4,
       subtasks_total: 4,
-      detail: 'Carga de retenciones CITI, cálculo de VEP y presentación formal en AFIP con 100% de efectividad.'
+      detail: 'Reunión de alineación impositiva, revisión de calendarios de vencimientos y presentación formal en AFIP.'
     },
     {
       id: 'j2',
-      title: '2. Procesamiento Libro Sueldos Digital y F.931 CCT Comercio',
+      title: '2. Auditoría e Ingreso de Contratos Comerciales y Servicios',
       period: '10/07/2026 a 22/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 3,
       subtasks_total: 3,
-      detail: 'Verificación de novedades, liquidación quincenal e ingreso de cargas sociales sin inconsistencias.'
+      detail: 'Verificación de cláusulas fiscales en contratos de servicios y locación sin observaciones.'
     },
     {
       id: 'j3',
-      title: '3. Auditoría e Ingresos Brutos Convenio Multilateral CM03',
+      title: '3. Prestación de Servicios Contables e Ingresos Brutos CM03',
       period: '15/07/2026 a 31/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 4,
       subtasks_total: 4,
-      detail: 'Declaración jurada mensual CM03, atribución de ingresos por jurisdicción y coeficientes unificados aprobados.'
+      detail: 'Declaración jurada mensual CM03, atribución de ingresos por jurisdicción y alícuotas aprobadas.'
     }
   ];
 
