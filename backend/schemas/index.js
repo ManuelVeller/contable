@@ -7,7 +7,9 @@ const clockRangeSchema = z.object({
   user_id: z.string().min(1),
   date: z.string().regex(dateRegex, 'Formato de fecha inválido (debe ser YYYY-MM-DD)'),
   clock_in: z.string().regex(timeRegex, 'Formato de hora de ingreso inválido (debe ser HH:mm)'),
-  clock_out: z.string().regex(timeRegex, 'Formato de hora de egreso inválido (debe ser HH:mm)').optional().nullable()
+  clock_out: z.string().regex(timeRegex, 'Formato de hora de egreso inválido (debe ser HH:mm)').optional().nullable(),
+  clock_in_logged_at: z.string().optional().nullable(),
+  clock_out_logged_at: z.string().optional().nullable()
 });
 
 const timeLogSchema = z.object({

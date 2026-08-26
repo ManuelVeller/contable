@@ -407,18 +407,18 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               {/* SECCIÓN RECUENTO DÍA A DÍA (01/07/2026 A 31/07/2026) */}
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" /> Recuento Día por Día de Cargas de Hora (01/07/2026 a 31/07/2026)
+                  <Calendar className="w-4 h-4 text-indigo-600" /> Control Diario: Fichador de Jornada & Actividades de Fichero
                 </h4>
 
                 <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-80">
-                  <table className="w-full text-left text-xs text-slate-700 min-w-[600px]">
+                  <table className="w-full text-left text-xs text-slate-700 min-w-[700px]">
                     <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
                       <tr>
                         <th className="p-2.5">Día Fecha</th>
-                        <th className="p-2.5">Ingreso / Egreso</th>
+                        <th className="p-2.5">Fichador de Jornada</th>
                         <th className="p-2.5">Horas Fichadas</th>
-                        <th className="p-2.5">Cliente Asignado</th>
-                        <th className="p-2.5">Detalle Operativo de la Jornada</th>
+                        <th className="p-2.5">Cliente</th>
+                        <th className="p-2.5">Actividades de la Jornada (Fichero & Horas)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono">
@@ -427,16 +427,18 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                           <td className="p-2.5 font-bold">{row.date_formatted}</td>
                           <td className="p-2.5">
                             {row.is_weekend ? (
-                              <span className="text-slate-400 italic">Fin de Semana</span>
+                              <span className="text-slate-400 italic">Día Franco / Descanso</span>
                             ) : (
-                              <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                                {row.clock_in} - {row.clock_out}
+                              <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                Ingreso: {row.fichador_ingreso || row.clock_in} | Egreso: {row.fichador_egreso || row.clock_out}
                               </span>
                             )}
                           </td>
                           <td className="p-2.5 font-extrabold text-slate-900">{row.worked_hours} hs</td>
                           <td className="p-2.5 font-sans font-medium text-slate-700">{row.client}</td>
-                          <td className="p-2.5 font-sans text-slate-600">{row.activity}</td>
+                          <td className="p-2.5 font-sans text-slate-600 text-[11px] leading-snug">
+                            {row.actividades_jornada || row.activity}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

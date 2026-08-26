@@ -197,10 +197,12 @@ app.post('/api/calendar/shifts', (req, res) => {
   res.status(200).json({ success: true, shift: existing });
 });
 
-// FICHERO Y TIME TRACKING
+// FICHERO Y TIME TRACKING (CON AUDITORÍA DE HORA DE REGISTRO)
 app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req, res) => {
-  const { user_id, date, clock_in, clock_out } = req.body;
+  const { user_id, date, clock_in, clock_out, clock_in_logged_at, clock_out_logged_at } = req.body;
   const entryDate = date || '2026-08-24';
+
+  const nowTime = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + ' hs';
 
   let totalHours = 0;
   if (clock_in && clock_out) {
@@ -216,16 +218,28 @@ app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req
       id: 'e_' + Date.now(),
       user_id,
       entry_date: entryDate,
-      clock_in,
-      clock_out,
-      status: 'completed',
+      clock_in: clock_in || null,
+      clock_out: clock_out || null,
+      clock_in_logged_at: clock_in_logged_at || (clock_in ? nowTime : null),
+      clock_out_logged_at: clock_out_logged_at || (clock_out ? nowTime : null),
+      status: clock_out ? 'completed' : 'in_progress',
       total_worked_hours: totalHours
     };
     memoryStore.time_entries.push(entry);
   } else {
-    entry.clock_in = clock_in;
-    entry.clock_out = clock_out;
-    entry.status = 'completed';
+    if (clock_in) {
+      entry.clock_in = clock_in;
+      if (!entry.clock_in_logged_at || clock_in_logged_at) {
+        entry.clock_in_logged_at = clock_in_logged_at || nowTime;
+      }
+    }
+    if (clock_out) {
+      entry.clock_out = clock_out;
+      entry.clock_out_logged_at = clock_out_logged_at || nowTime;
+      entry.status = 'completed';
+    } else {
+      entry.status = 'in_progress';
+    }
     entry.total_worked_hours = totalHours;
   }
 
@@ -452,12 +466,12 @@ app.patch('/api/objectives/:id/subtasks/:subtaskId', validate(updateSubtaskStatu
   res.status(200).json({ success: true, objective: obj });
 });
 
-// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) CON CUMPLIMIENTO 100% DE 3 OBJETIVOS
+// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) CON FICHADOR DE JORNADA Y ACTIVIDADES
 app.get('/api/admin/monthly-summary', (req, res) => {
   const userId = req.query.user_id || 'u1';
   const profile = memoryStore.profiles.find(p => p.id === userId) || memoryStore.profiles[0];
 
-  // Generar los 31 días de Julio 2026 (01/07/2026 al 31/07/2026) con cargas diarias completas
+  // Generar los 31 días de Julio 2026 (01/07/2026 al 31/07/2026) con Fichador de Jornada y Actividades de Fichero
   const julyDays = [];
   for (let d = 1; d <= 31; d++) {
     const formattedDay = d < 10 ? `0${d}` : `${d}`;
@@ -470,11 +484,14 @@ app.get('/api/admin/monthly-summary', (req, res) => {
       date_formatted: `${formattedDay}/07/2026`,
       date_str: dateStr,
       is_weekend: isWeekend,
-      clock_in: isWeekend ? '-' : '08:00',
-      clock_out: isWeekend ? '-' : '16:30',
+      fichador_ingreso: isWeekend ? '-' : '08:00 hs',
+      fichador_egreso: isWeekend ? '-' : '16:30 hs',
       worked_hours: isWeekend ? 0.0 : 8.5,
-      client: isWeekend ? 'Día Franco / Fin de semana' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
-      activity: isWeekend ? 'Descanso Semanal' : `Procesamiento y auditoría operativa de la jornada (${formattedDay}/07)`
+      client: isWeekend ? 'Día Franco / Fin de Semana' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
+      actividades_jornada: isWeekend ? 'Descanso Semanal Programado' : [
+        `08:00 - 12:00 hs: Liquidación IVA F.2002 y Convenio Multilateral (${formattedDay}/07)`,
+        `13:00 - 16:30 hs: Conciliación Bancaria y Asientos de Cierre (${formattedDay}/07)`
+      ].join(' | ')
     });
   }
 

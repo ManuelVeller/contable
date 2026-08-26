@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, Plus, Trash2, Calendar, Building2 } from 'lucide-react';
+import { Clock, Plus, Trash2, Calendar, Building2, CheckCircle2, AlertCircle, Play, Square } from 'lucide-react';
 
 export default function TimeLoggerModule({
   tempoData,
@@ -11,7 +11,7 @@ export default function TimeLoggerModule({
   activeArea
 }) {
   const { logs = [], clients = [] } = tempoData || {};
-  const { total_worked_hours = 0, target_monthly_hours = 160, percentage_completed = 0 } = stats || {};
+  const { total_worked_hours = 0, target_monthly_hours = 160, percentage_completed = 0, today_entry } = stats || {};
 
   const [description, setDescription] = useState('');
   const [startTime, setStartTime] = useState('09:00');
@@ -50,8 +50,50 @@ export default function TimeLoggerModule({
     setEndTime('13:00');
   };
 
+  const isClockInDone = Boolean(today_entry?.clock_in);
+  const isClockOutDone = Boolean(today_entry?.clock_out);
+
   return (
     <div className="flex flex-col gap-6">
+      {/* TARJETA DE AUDITORÍA Y ESTADO DEL FICHADOR EN CONJUNTO CON FICHERO */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-indigo-50 rounded-xl text-indigo-600 border border-indigo-100">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Estado de Fichado de Jornada</h3>
+            <p className="text-xs text-slate-500">
+              {isClockOutDone ? (
+                <span>
+                  Jornada registrada: <strong className="text-slate-900 font-bold">{today_entry.clock_in} hs a {today_entry.clock_out} hs</strong>
+                </span>
+              ) : isClockInDone ? (
+                <span>
+                  Ingreso registrado: <strong className="text-emerald-700 font-bold">{today_entry.clock_in} hs</strong> (Egreso pendiente)
+                </span>
+              ) : (
+                <span className="text-amber-700 font-semibold">
+                  ⚠️ Aún no has iniciado la jornada en el Fichador de Jornada.
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 font-mono text-xs">
+          <span className={`px-3 py-1 rounded-full font-bold uppercase border ${
+            isClockOutDone
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : isClockInDone
+              ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+              : 'bg-amber-50 text-amber-800 border-amber-200'
+          }`}>
+            {isClockOutDone ? 'Jornada Cerrada' : isClockInDone ? 'En Curso' : 'Sin Fichar'}
+          </span>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition duration-150">
           <div className="flex items-center justify-between">
@@ -162,78 +204,54 @@ export default function TimeLoggerModule({
           </div>
 
           <div className="md:col-span-3">
-            <label className="text-[11px] text-slate-500 block mb-1 font-semibold">Cliente / CUIT</label>
-            <select
-              className="modern-input w-full text-xs"
-              value={clientCuit}
-              onChange={(e) => setClientCuit(e.target.value)}
-            >
-              {clients.map(c => (
-                <option key={c.id} value={c.cuit}>
-                  {c.business_name} ({c.cuit})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-12 flex justify-end mt-1">
             <button
               type="submit"
-              className="modern-btn-primary"
+              className="modern-btn-primary w-full justify-center text-xs"
             >
-              <Plus className="w-4 h-4" /> Registrar Actividad
+              <Plus className="w-4 h-4" /> Registrar Horas
             </button>
           </div>
         </form>
 
-        <div className="border-t border-slate-200/80 pt-4">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Historial de Actividades ({selectedDate})
-            </h4>
-            <span className="text-xs font-mono font-bold text-indigo-600">
-              Total Fichado: {dailyHours} hs
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            {logs.length === 0 ? (
-              <div className="text-xs text-slate-400 italic p-4 text-center bg-slate-50/80 rounded-lg border border-slate-200/60">
-                No hay actividades registradas en esta jornada. Utiliza el formulario superior para añadir tareas.
-              </div>
-            ) : (
-              logs.map(log => (
-                <div
-                  key={log.id}
-                  className="flex items-center justify-between p-3.5 bg-slate-50/80 rounded-lg border border-slate-200/80 hover:border-slate-300 transition duration-150"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700 min-w-[600px]">
+            <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+              <tr>
+                <th className="p-3">Horario</th>
+                <th className="p-3">Cliente</th>
+                <th className="p-3">Descripción Actividad</th>
+                <th className="p-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/80">
+              {logs.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="p-4 text-center text-slate-400 italic">
+                    No hay registros de horas cargados para esta fecha.
+                  </td>
+                </tr>
+              ) : (
+                logs.map(log => (
+                  <tr key={log.id} className="hover:bg-slate-50/80 transition">
+                    <td className="p-3 font-mono font-bold text-indigo-700">
                       {log.start_time} - {log.end_time}
-                    </span>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">{log.description}</div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                        <span className="flex items-center gap-1 font-medium">
-                          <Building2 className="w-3 h-3 text-slate-400" /> {log.client_name}
-                        </span>
-                        <span>•</span>
-                        <span className="font-mono text-slate-400">{log.cuit}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    className="text-slate-400 hover:text-rose-600 p-1.5 rounded-md hover:bg-rose-50 transition duration-150 cursor-pointer"
-                    onClick={() => onDeleteLog(log.id)}
-                    title="Eliminar actividad"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+                    </td>
+                    <td className="p-3 text-slate-800 font-semibold">{log.client_name}</td>
+                    <td className="p-3 text-slate-600">{log.description}</td>
+                    <td className="p-3 text-right">
+                      <button
+                        type="button"
+                        className="text-slate-400 hover:text-rose-600 transition p-1"
+                        onClick={() => onDeleteLog(log.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
