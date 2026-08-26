@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Users, Clock, Plus, Filter, CheckCircle2, AlertCircle, Building2, User, ListFilter } from 'lucide-react';
+import { ShieldCheck, Users, Clock, Plus, Filter, CheckCircle2, AlertCircle, Building2, User, ListFilter, Calendar, FileSpreadsheet, X, Check } from 'lucide-react';
 import { API_BASE } from '../config';
 
 export default function AdminDashboardView({ activeArea, profiles, clients }) {
@@ -7,10 +7,16 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   const [areaFilter, setAreaFilter] = useState('todas');
   const [loading, setLoading] = useState(true);
 
+  // State for July 2026 Monthly Summary Modal
+  const [monthlyModalOpen, setMonthlyModalOpen] = useState(false);
+  const [selectedUserForSummary, setSelectedUserForSummary] = useState(profiles[0]?.id || 'u1');
+  const [monthlySummaryData, setMonthlySummaryData] = useState(null);
+
+  // Form for Admin to add task directly to Backlog
   const [backlogTitle, setBacklogTitle] = useState('');
   const [backlogArea, setBacklogArea] = useState(activeArea || 'impositiva');
   const [backlogClientCuit, setBacklogClientCuit] = useState(clients[0]?.cuit || '30-71234567-8');
-  const [backlogAssignee, setBacklogAssignee] = useState(profiles[0]?.full_name || 'Sofia Martínez');
+  const [backlogAssignee, setBacklogAssignee] = useState(profiles[0]?.full_name || 'Perfil 1 (Admin)');
   const [backlogDueDate, setBacklogDueDate] = useState('2026-08-30');
   const [backlogPriority, setBacklogPriority] = useState('alta');
 
@@ -31,6 +37,24 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   useEffect(() => {
     fetchAuditData();
   }, []);
+
+  const fetchMonthlySummary = (userId) => {
+    fetch(`${API_BASE}/api/admin/monthly-summary?user_id=${userId}`)
+      .then(res => res.json())
+      .then(data => {
+        setMonthlySummaryData(data);
+      });
+  };
+
+  const handleOpenMonthlySummary = () => {
+    fetchMonthlySummary(selectedUserForSummary);
+    setMonthlyModalOpen(true);
+  };
+
+  const handleUserChangeForSummary = (userId) => {
+    setSelectedUserForSummary(userId);
+    fetchMonthlySummary(userId);
+  };
 
   const handleAdminCreateBacklogTask = (e) => {
     e.preventDefault();
@@ -53,7 +77,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
       .then(res => res.json())
       .then(() => {
         setBacklogTitle('');
-        alert(`Tarea "${backlogTitle}" asignada exitosamente en el Backlog de ${backlogArea.toUpperCase()} a ${backlogAssignee}.`);
+        alert(`Tarea "${backlogTitle}" asignada exitosamente en el Backlog a ${backlogAssignee}.`);
       });
   };
 
@@ -67,43 +91,47 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      {/* HEADER SUPERVISIÓN ADMINISTRADOR CON BOTÓN RESUMEN MENSUAL */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-rose-50 rounded-xl text-rose-600 border border-rose-100">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Panel de Control & Supervisión Administrador</h2>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">Panel de Control & Supervisión Administrador</h2>
             <p className="text-xs text-slate-500">
-              Auditoría de carga de horas diaria y mensual del personal (13 Empleados totales en el estudio)
+              Auditoría de carga de horas diaria/mensual (13 Perfiles totales en el estudio)
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-1 rounded-full uppercase font-mono">
-            PERFIL ADMIN
-          </span>
-          <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-3 py-1 rounded-full font-mono">
-            13 Colaboradores Totales
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* BOTÓN RESUMEN MENSUAL */}
+          <button
+            type="button"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-md shadow-indigo-600/20 transition cursor-pointer"
+            onClick={handleOpenMonthlySummary}
+          >
+            <FileSpreadsheet className="w-4 h-4" /> Resumen Mensual (01/07/2026 - 31/07/2026)
+          </button>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
+      {/* FORMULARIO ADMIN: CARGAR TAREA EN EL BACKLOG */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 shadow-sm">
         <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-100">
           <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
             <Plus className="w-4 h-4 text-indigo-600" /> Permiso Admin: Cargar Tarea en el Backlog
           </h3>
-          <span className="text-[11px] text-slate-500 font-medium">Asignar a cualquiera de los 13 miembros</span>
+          <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">Asignar a cualquiera de los 13 perfiles</span>
         </div>
 
-        <form onSubmit={handleAdminCreateBacklogTask} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <form onSubmit={handleAdminCreateBacklogTask} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-4">
-            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Título de la Tarea para el Backlog</label>
+            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Título de la Tarea</label>
             <input
               type="text"
-              placeholder="ej. Auditoría de Cierre Ganancias / Recálculo Formulario 931..."
+              placeholder="ej. Auditoría Cierre Balance / Formulario 931..."
               className="modern-input w-full text-xs"
               value={backlogTitle}
               onChange={(e) => setBacklogTitle(e.target.value)}
@@ -112,20 +140,20 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           </div>
 
           <div className="md:col-span-2">
-            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Área de Trabajo</label>
+            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Área</label>
             <select
               className="modern-input w-full text-xs capitalize"
               value={backlogArea}
               onChange={(e) => setBacklogArea(e.target.value)}
             >
-              <option value="impositiva">Impositiva (4 Empleados)</option>
-              <option value="laboral">Laboral (4 Empleados)</option>
-              <option value="contable">Contable (5 Empleados)</option>
+              <option value="impositiva">Impositiva (4)</option>
+              <option value="laboral">Laboral (4)</option>
+              <option value="contable">Contable (5)</option>
             </select>
           </div>
 
           <div className="md:col-span-2">
-            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Responsable Asignado</label>
+            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Responsable</label>
             <select
               className="modern-input w-full text-xs"
               value={backlogAssignee}
@@ -133,14 +161,14 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
             >
               {profiles.map(p => (
                 <option key={p.id} value={p.full_name}>
-                  {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
+                  {p.full_name}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="md:col-span-2">
-            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Cliente / CUIT</label>
+            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Cliente</label>
             <select
               className="modern-input w-full text-xs"
               value={backlogClientCuit}
@@ -148,7 +176,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
             >
               {clients.map(c => (
                 <option key={c.id} value={c.cuit}>
-                  {c.business_name} ({c.cuit})
+                  {c.business_name}
                 </option>
               ))}
             </select>
@@ -166,28 +194,26 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           </div>
 
           <div className="md:col-span-12 flex justify-end mt-1">
-            <button
-              type="submit"
-              className="modern-btn-primary py-2 px-5"
-            >
-              <Plus className="w-4 h-4" /> Cargar Tarea al Backlog
+            <button type="submit" className="modern-btn-primary py-1.5 px-4 text-xs">
+              <Plus className="w-4 h-4" /> Cargar al Backlog
             </button>
           </div>
         </form>
       </div>
 
-      <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm">
+      {/* AUDITORÍA DE CARGA DE HORAS */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-indigo-600" />
             <h3 className="text-sm font-bold text-slate-900">Auditoría de Carga de Horas Diaria & Mensual</h3>
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto">
             <button
               type="button"
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'todas' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500 hover:text-slate-900'
+                areaFilter === 'todas' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
               }`}
               onClick={() => setAreaFilter('todas')}
             >
@@ -197,7 +223,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
             <button
               type="button"
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'impositiva' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500 hover:text-slate-900'
+                areaFilter === 'impositiva' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
               }`}
               onClick={() => setAreaFilter('impositiva')}
             >
@@ -207,7 +233,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
             <button
               type="button"
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'laboral' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500 hover:text-slate-900'
+                areaFilter === 'laboral' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
               }`}
               onClick={() => setAreaFilter('laboral')}
             >
@@ -217,7 +243,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
             <button
               type="button"
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'contable' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500 hover:text-slate-900'
+                areaFilter === 'contable' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
               }`}
               onClick={() => setAreaFilter('contable')}
             >
@@ -227,27 +253,25 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200/80">
-          <table className="w-full text-left text-xs text-slate-700">
+          <table className="w-full text-left text-xs text-slate-700 min-w-[650px]">
             <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
               <tr>
-                <th className="p-3">Colaborador</th>
+                <th className="p-3">Perfil</th>
                 <th className="p-3">Área Sector</th>
                 <th className="p-3">Rol</th>
                 <th className="p-3">Fichado Hoy (24/08)</th>
                 <th className="p-3">Horas Hoy</th>
-                <th className="p-3">Acumulado Mes (Agosto)</th>
+                <th className="p-3">Acumulado Mes</th>
                 <th className="p-3">% Cumplimiento</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
               {filteredAudit.map(item => (
-                <tr key={item.profile.id} className="hover:bg-slate-50/80 transition duration-150">
+                <tr key={item.profile.id} className="hover:bg-slate-50/80 transition">
                   <td className="p-3 flex items-center gap-3">
-                    <img
-                      src={item.profile.avatar_url}
-                      alt={item.profile.full_name}
-                      className="w-8 h-8 rounded-full border border-slate-200 object-cover shrink-0"
-                    />
+                    <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 font-bold text-xs shrink-0">
+                      👤
+                    </div>
                     <div>
                       <div className="font-bold text-slate-900">{item.profile.full_name}</div>
                       <div className="text-[10px] text-slate-400">{item.profile.email}</div>
@@ -274,19 +298,14 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                       <span className="text-slate-400 italic">No fichó</span>
                     )}
                   </td>
-                  <td className="p-3">
-                    <span className="font-extrabold text-slate-900 font-mono text-xs">{item.today_hours} hs</span>
-                  </td>
+                  <td className="p-3 font-extrabold text-slate-900 font-mono">{item.today_hours} hs</td>
                   <td className="p-3 font-bold text-indigo-700 font-mono">
                     {item.month_hours} / {item.target_month_hours} hs
                   </td>
                   <td className="p-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-24 bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
-                        <div
-                          className="h-full bg-indigo-600 rounded-full"
-                          style={{ width: `${item.month_percentage}%` }}
-                        ></div>
+                      <div className="w-20 bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                        <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${item.month_percentage}%` }}></div>
                       </div>
                       <span className="font-bold text-[11px] text-slate-700 font-mono">{item.month_percentage}%</span>
                     </div>
@@ -297,6 +316,148 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           </table>
         </div>
       </div>
+
+      {/* MODAL DE RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) */}
+      {monthlyModalOpen && monthlySummaryData && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in">
+            {/* Header Modal */}
+            <div className="p-4 sm:p-6 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-indigo-600 rounded-xl text-white">
+                  <FileSpreadsheet className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold">Informe de Resumen Mensual Operativo</h3>
+                  <p className="text-xs text-slate-300 font-mono">
+                    Período: {monthlySummaryData.period} (01/07/2026 a 31/07/2026)
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                onClick={() => setMonthlyModalOpen(false)}
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Body Modal Scrollable */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex flex-col gap-6">
+              {/* Selector de Perfil y KPIs */}
+              <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-slate-700 uppercase">Seleccionar Perfil:</span>
+                  <select
+                    className="modern-input text-xs font-bold text-slate-900 py-1.5 px-3"
+                    value={selectedUserForSummary}
+                    onChange={(e) => handleUserChangeForSummary(e.target.value)}
+                  >
+                    {profiles.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs font-mono font-bold">
+                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-lg">
+                    Cumplimiento: 100% OK
+                  </span>
+                  <span className="bg-indigo-50 text-indigo-800 border border-indigo-200 px-3 py-1 rounded-lg">
+                    Horas Totales: {monthlySummaryData.total_worked_hours} hs
+                  </span>
+                </div>
+              </div>
+
+              {/* SECCIÓN 100% CUMPLIMIENTO DE 3 OBJETIVOS ESPECÍFICOS */}
+              <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Cumplimiento del 100% en Objetivos Específicos (Julio 2026)
+                  </h4>
+                  <span className="bg-emerald-600 text-white font-mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+                    3 DE 3 LOGRADOS (100%)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-1">
+                  {monthlySummaryData.objectives.map(obj => (
+                    <div key={obj.id} className="bg-white border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between gap-2 shadow-xs">
+                      <div>
+                        <div className="flex justify-between items-start mb-1">
+                          <h5 className="text-xs font-bold text-slate-900">{obj.title}</h5>
+                          <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded font-mono">100%</span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-snug">{obj.detail}</p>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-mono font-semibold text-slate-500">
+                        <span>Plazo: {obj.period}</span>
+                        <span className="text-emerald-600 font-bold">✓ Logrado</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* SECCIÓN RECUENTO DÍA A DÍA (01/07/2026 A 31/07/2026) */}
+              <div>
+                <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-indigo-600" /> Recuento Día por Día de Cargas de Hora (01/07/2026 a 31/07/2026)
+                </h4>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-80">
+                  <table className="w-full text-left text-xs text-slate-700 min-w-[600px]">
+                    <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
+                      <tr>
+                        <th className="p-2.5">Día Fecha</th>
+                        <th className="p-2.5">Ingreso / Egreso</th>
+                        <th className="p-2.5">Horas Fichadas</th>
+                        <th className="p-2.5">Cliente Asignado</th>
+                        <th className="p-2.5">Detalle Operativo de la Jornada</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono">
+                      {monthlySummaryData.daily_records.map(row => (
+                        <tr key={row.day_number} className={row.is_weekend ? 'bg-slate-50 text-slate-400' : 'hover:bg-indigo-50/30'}>
+                          <td className="p-2.5 font-bold">{row.date_formatted}</td>
+                          <td className="p-2.5">
+                            {row.is_weekend ? (
+                              <span className="text-slate-400 italic">Fin de Semana</span>
+                            ) : (
+                              <span className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                {row.clock_in} - {row.clock_out}
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5 font-extrabold text-slate-900">{row.worked_hours} hs</td>
+                          <td className="p-2.5 font-sans font-medium text-slate-700">{row.client}</td>
+                          <td className="p-2.5 font-sans text-slate-600">{row.activity}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Modal */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+              <button
+                type="button"
+                className="modern-btn-primary py-2 px-5 text-xs"
+                onClick={() => setMonthlyModalOpen(false)}
+              >
+                Cerrar Resumen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

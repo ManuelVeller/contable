@@ -4,7 +4,6 @@ import UserProfileSidebar from './components/UserProfileSidebar';
 import TimeLoggerModule from './components/TimeLoggerModule';
 import AreaKanbanBacklog from './components/AreaKanbanBacklog';
 import UserWorkCalendar from './components/UserWorkCalendar';
-import TeamDirectoryNotes from './components/TeamDirectoryNotes';
 import AdminDashboardView from './components/AdminDashboardView';
 import AdminObjectivesView from './components/AdminObjectivesView';
 import UserObjectivesKanban from './components/UserObjectivesKanban';
@@ -43,7 +42,7 @@ export default function App() {
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
           setProfiles(data.profiles);
-          setCurrentUser(data.profiles[8] || data.profiles[0]);
+          setCurrentUser(data.profiles[0]);
         }
       })
       .catch(err => console.error(err));
@@ -107,20 +106,6 @@ export default function App() {
       .then(() => loadDashboardData());
   };
 
-  const handleSaveNotes = (userId, notesText) => {
-    fetch(`${API_BASE}/api/people/notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: userId, notes: notesText })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.profile) {
-          setProfiles(prev => prev.map(p => p.id === userId ? { ...p, notes: notesText } : p));
-        }
-      });
-  };
-
   if (!currentUser) {
     return <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center text-slate-500 font-sans text-xs">Cargando sistema...</div>;
   }
@@ -137,7 +122,7 @@ export default function App() {
         profiles={profiles}
       />
 
-      <main className="max-w-[1400px] mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
+      <main className="max-w-[1400px] mx-auto p-3 sm:p-6 flex flex-col lg:flex-row gap-6 items-start">
         <UserProfileSidebar
           currentUser={currentUser}
           onClockRangeSubmit={handleClockRangeSubmit}
@@ -168,14 +153,6 @@ export default function App() {
           {activeSubTab === 'calendar' && (
             <UserWorkCalendar
               currentUser={currentUser}
-            />
-          )}
-
-          {activeSubTab === 'team' && (
-            <TeamDirectoryNotes
-              activeArea={activeArea}
-              profiles={profiles}
-              onSaveNotes={handleSaveNotes}
             />
           )}
 

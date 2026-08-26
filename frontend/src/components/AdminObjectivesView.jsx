@@ -73,30 +73,31 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-white border border-slate-200/80 rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-indigo-50 rounded-xl text-indigo-600 border border-indigo-100">
             <Target className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900 capitalize">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 capitalize">
               Asignación de Objetivos Estilo Sprint - Sector {activeArea.toUpperCase()}
             </h2>
             <p className="text-xs text-slate-500">
-              Definición de metas, plazo con fecha de inicio y fecha de cierre ({areaProfiles.length} Colaboradores en el área)
+              Definición de metas y plazos de cierre ({areaProfiles.length} Perfiles en el área)
             </p>
           </div>
         </div>
 
         <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-3.5 py-1 rounded-full font-mono uppercase">
-          {activeArea} • {areaProfiles.length} Colaboradores
+          {activeArea} • {areaProfiles.length} Perfiles
         </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LISTA DE PERFILES DEL SECTOR */}
         <div className="lg:col-span-4 flex flex-col gap-3">
           <div className="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">
-            Colaboradores del Sector ({areaProfiles.length})
+            Perfiles del Sector ({areaProfiles.length})
           </div>
 
           <div className="flex flex-col gap-2">
@@ -105,7 +106,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
               return (
                 <div
                   key={item.profile.id}
-                  className={`p-3.5 rounded-xl border transition duration-150 cursor-pointer flex items-center justify-between ${
+                  className={`p-3 rounded-xl border transition duration-150 cursor-pointer flex items-center justify-between ${
                     isSelected
                       ? 'bg-indigo-50/80 border-indigo-300 ring-2 ring-indigo-600/10 shadow-sm'
                       : 'bg-white border-slate-200/80 hover:border-slate-300 hover:bg-slate-50'
@@ -113,14 +114,12 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
                   onClick={() => setSelectedUserId(item.profile.id)}
                 >
                   <div className="flex items-center gap-3">
-                    <img
-                      src={item.profile.avatar_url}
-                      alt={item.profile.full_name}
-                      className="w-10 h-10 rounded-full border border-slate-200 object-cover shrink-0"
-                    />
+                    <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 font-bold text-xs shrink-0">
+                      👤
+                    </div>
                     <div>
                       <div className="text-xs font-bold text-slate-900">{item.profile.full_name}</div>
-                      <div className="text-[11px] text-slate-500 capitalize">{item.profile.role}</div>
+                      <div className="text-[10px] text-slate-500 capitalize">{item.profile.role}</div>
                     </div>
                   </div>
 
@@ -136,16 +135,15 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
           </div>
         </div>
 
+        {/* DETALLE Y CREACIÓN DE SPRINT */}
         <div className="lg:col-span-8 flex flex-col gap-6">
           {selectedEmployeeData ? (
-            <div className="bg-white border border-slate-200/80 rounded-xl p-6 shadow-sm flex flex-col gap-5">
+            <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 shadow-sm flex flex-col gap-5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={selectedEmployeeData.profile.avatar_url}
-                    alt={selectedEmployeeData.profile.full_name}
-                    className="w-12 h-12 rounded-full border-2 border-indigo-100 object-cover shrink-0"
-                  />
+                  <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 text-sm font-bold shrink-0">
+                    👤
+                  </div>
                   <div>
                     <h3 className="text-base font-extrabold text-slate-900">
                       {selectedEmployeeData.profile.full_name}
@@ -175,22 +173,16 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
                     style={{ width: `${selectedEmployeeData.percentage}%` }}
                   ></div>
                 </div>
-
-                <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
-                  <span>Logrados: <strong className="text-emerald-600 font-bold">{selectedEmployeeData.completed_count}</strong></span>
-                  <span>En Proceso: <strong className="text-indigo-600 font-bold">{selectedEmployeeData.in_progress_count}</strong></span>
-                  <span>Faltantes: <strong className="text-amber-600 font-bold">{selectedEmployeeData.pending_count}</strong></span>
-                </div>
               </div>
 
-              <div className="bg-indigo-50/40 p-4 rounded-xl border border-indigo-100 mt-1">
+              <div className="bg-indigo-50/40 p-4 rounded-xl border border-indigo-100">
                 <h4 className="text-xs font-bold text-indigo-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <Plus className="w-4 h-4 text-indigo-600" /> Configurar Nuevo Objetivo estilo Sprint para {selectedEmployeeData.profile.full_name.split(' ')[0]}
+                  <Plus className="w-4 h-4 text-indigo-600" /> Configurar Objetivo Sprint para {selectedEmployeeData.profile.full_name}
                 </h4>
 
                 <form onSubmit={handleCreateSprintObjective} className="flex flex-col gap-3">
                   <div>
-                    <label className="text-[11px] text-slate-600 font-semibold block mb-1">Definición de la Actividad (Objetivo)</label>
+                    <label className="text-[11px] text-slate-600 font-semibold block mb-1">Definición de la Actividad</label>
                     <input
                       type="text"
                       placeholder="ej. Cierre Balance Anual IGJ / Liquidación Quincenal..."
@@ -201,10 +193,10 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] text-slate-600 font-semibold block mb-1 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-indigo-600" /> Fecha de Inicio
+                        <Calendar className="w-3.5 h-3.5 text-indigo-600" /> Fecha Inicio
                       </label>
                       <input
                         type="date"
@@ -217,7 +209,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
 
                     <div>
                       <label className="text-[11px] text-slate-600 font-semibold block mb-1 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-indigo-600" /> Fecha de Cierre (Seleccione día)
+                        <Calendar className="w-3.5 h-3.5 text-indigo-600" /> Fecha Cierre
                       </label>
                       <input
                         type="date"
@@ -225,38 +217,6 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
                         required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] text-slate-600 font-semibold block mb-1">Comentarios e Instrucciones del Admin</label>
-                    <input
-                      type="text"
-                      placeholder="Indicaciones adicionales sobre los requerimientos..."
-                      className="modern-input w-full text-xs"
-                      value={comments}
-                      onChange={(e) => setComments(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
-                    <div>
-                      <label className="text-[10px] text-slate-400 font-medium block mb-1">Sub-Actividad 1</label>
-                      <input
-                        type="text"
-                        className="modern-input w-full text-xs"
-                        value={subtask1}
-                        onChange={(e) => setSubtask1(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-400 font-medium block mb-1">Sub-Actividad 2</label>
-                      <input
-                        type="text"
-                        className="modern-input w-full text-xs"
-                        value={subtask2}
-                        onChange={(e) => setSubtask2(e.target.value)}
                       />
                     </div>
                   </div>
@@ -269,76 +229,37 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
                 </form>
               </div>
 
+              {/* LISTADO DE OBJETIVOS ASIGNADOS */}
               <div className="pt-2 border-t border-slate-100">
                 <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">
-                  Objetivos Asignados en Sprint ({selectedEmployeeData.all_objectives.length})
+                  Objetivos Asignados ({selectedEmployeeData.all_objectives.length})
                 </h4>
 
                 <div className="flex flex-col gap-3">
-                  {selectedEmployeeData.all_objectives.length === 0 ? (
-                    <div className="text-xs text-slate-400 italic p-3 text-center bg-slate-50 rounded-lg">
-                      No hay objetivos Sprint registrados para este colaborador.
-                    </div>
-                  ) : (
-                    selectedEmployeeData.all_objectives.map(obj => (
-                      <div
-                        key={obj.id}
-                        className={`p-4 rounded-xl border transition ${
-                          obj.status === 'completado'
-                            ? 'bg-emerald-50/50 border-emerald-200'
-                            : obj.status === 'en_proceso'
-                            ? 'bg-indigo-50/50 border-indigo-200'
-                            : 'bg-amber-50/50 border-amber-200'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <h5 className="text-xs font-bold text-slate-900">{obj.title}</h5>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                            obj.status === 'completado'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : obj.status === 'en_proceso'
-                              ? 'bg-indigo-100 text-indigo-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {obj.status === 'completado' ? 'Logrado ✓' : obj.status === 'en_proceso' ? 'En Proceso' : 'Pendiente'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-indigo-700 mb-2">
-                          <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span>Plazo Sprint: {obj.start_date || '2026-08-24'} ➔ {obj.due_date || '2026-08-31'}</span>
-                        </div>
-
-                        {obj.comments && (
-                          <div className="text-[11px] text-slate-600 italic bg-white p-2 rounded-md border border-slate-200/60 mb-2">
-                            💬 {obj.comments}
-                          </div>
-                        )}
-
-                        {obj.subtasks && obj.subtasks.length > 0 && (
-                          <div className="bg-white/90 p-2.5 rounded-lg border border-slate-200/60 flex flex-col gap-1">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase">Avances del Sprint:</span>
-                            {obj.subtasks.map(st => (
-                              <div key={st.id} className="flex items-center gap-2 text-[11px]">
-                                <span className={st.completed ? 'text-emerald-600 font-bold' : 'text-slate-400'}>
-                                  {st.completed ? '✓' : '○'}
-                                </span>
-                                <span className={st.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}>
-                                  {st.title}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                  {selectedEmployeeData.all_objectives.map(obj => (
+                    <div
+                      key={obj.id}
+                      className="p-3.5 rounded-xl border bg-slate-50/60 border-slate-200 flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h5 className="text-xs font-bold text-slate-900">{obj.title}</h5>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                          obj.status === 'completado' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
+                        }`}>
+                          {obj.status}
+                        </span>
                       </div>
-                    ))
-                  )}
+                      <div className="text-[11px] font-mono text-indigo-700 font-bold">
+                        Sprint: {obj.start_date} al {obj.due_date}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           ) : (
             <div className="bg-white border border-slate-200/80 rounded-xl p-8 text-center text-slate-400 text-xs italic">
-              Seleccione un colaborador para configurar sus objetivos estilo Sprint.
+              Seleccione un perfil para gestionar sus objetivos.
             </div>
           )}
         </div>
