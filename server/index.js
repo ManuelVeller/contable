@@ -17,47 +17,67 @@ const {
   updateSubtaskStatusSchema
 } = require('./schemas');
 
-// 1. VALIDACIÓN FAIL-FAST DE VARIABLES DE ENTORNO
 const env = validateEnv();
-
 const app = express();
-const PORT = env.PORT || 3001;
+const PORT = process.env.PORT || env.PORT || 3001;
 
-// 2. SEGURIDAD Y MIDDLEWARES DE CAPA DE RED
 app.use(cors({
-  origin: env.CORS_ORIGIN || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    callback(null, true);
+  },
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '1mb' })); // Prevenir payloads gigantes
+app.use(express.json({ limit: '1mb' }));
+
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: '🚀 API Backend de Estudio Contable operativa',
+    environment: env.NODE_ENV,
+    endpoints: {
+      health: '/health',
+      profiles: '/api/profiles',
+      clients: '/api/clients',
+      objectives: '/api/objectives',
+      hours_audit: '/api/admin/hours-audit',
+      notifications: '/api/notifications'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'OK', uptime: process.uptime(), timestamp: new Date().toISOString() });
+});
+
 app.use('/api', apiLimiter);
 
-// 3. CONEXIÓN A SUPABASE
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
 
-// =====================================================================
-// STORE OPERATIVO (13 COLABORADORES UNICOS EN 3 ÁREAS)
-// =====================================================================
+const AVATAR_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/><path d='M20 8v2'/><path d='M21 9h-2'/></svg>";
+
+// STORE OPERATIVO ANONIMIZADO: "Perfil 1" a "Perfil 13"
 let memoryStore = {
   profiles: [
-    // ÁREA IMPOSITIVA / FISCAL (4 personas distintas)
-    { id: 'u1', email: 'valeria.gomez@estudiocontable.com', full_name: 'Dra. Valeria Gómez', role: 'admin', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', notes: 'Socia Administradora. Supervisión Inspecciones AFIP.' },
-    { id: 'u2', email: 'sofia.martinez@estudiocontable.com', full_name: 'Sofia Martínez', role: 'usuario', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150', notes: 'Senior de Impuestos y Liquidaciones CITI.' },
-    { id: 'u3', email: 'agustin.fernandez@estudiocontable.com', full_name: 'Agustín Fernández', role: 'usuario', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', notes: 'Junior de Carga de Comprobantes e IVA F.2002.' },
-    { id: 'u4', email: 'camila.torres@estudiocontable.com', full_name: 'Camila Torres', role: 'usuario', default_area: 'impositiva', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', notes: 'Analista de Ingresos Brutos Convenio Multilateral CM03.' },
+    // IMPOSITIVA (4 personas)
+    { id: 'u1', email: 'perfil1@estudiocontable.com', full_name: 'Perfil 1 (Admin)', role: 'admin', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Supervisión de inspecciones y DDJJ.' },
+    { id: 'u2', email: 'perfil2@estudiocontable.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación de IVA y Convenio Multilateral.' },
+    { id: 'u3', email: 'perfil3@estudiocontable.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Carga de comprobantes e Ingresos Brutos.' },
+    { id: 'u4', email: 'perfil4@estudiocontable.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Regímenes de retención y percepción.' },
 
-    // ÁREA LABORAL / SUELDOS (4 personas distintas)
-    { id: 'u5', email: 'martin.peralta@estudiocontable.com', full_name: 'Lic. Martín Peralta', role: 'admin', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150', notes: 'Gerente de Recursos Humanos y CCT Complejos.' },
-    { id: 'u6', email: 'lucia.rossi@estudiocontable.com', full_name: 'Lucía Rossi', role: 'usuario', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150', notes: 'Senior de Sueldos CCT Comercio y UOCRA.' },
-    { id: 'u7', email: 'nicolas.castro@estudiocontable.com', full_name: 'Nicolas Castro', role: 'usuario', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', notes: 'Analista Formulario 931 AFIP y Libro Sueldos Digital.' },
-    { id: 'u8', email: 'mariana.lopez@estudiocontable.com', full_name: 'Mariana López', role: 'usuario', default_area: 'laboral', avatar_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150', notes: 'Asistente de Novedades y Licencias de Personal.' },
+    // LABORAL (4 personas)
+    { id: 'u5', email: 'perfil5@estudiocontable.com', full_name: 'Perfil 5 (Admin)', role: 'admin', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Gerencia de RRHH y CCT complejos.' },
+    { id: 'u6', email: 'perfil6@estudiocontable.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación CCT Comercio y UOCRA.' },
+    { id: 'u7', email: 'perfil7@estudiocontable.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
+    { id: 'u8', email: 'perfil8@estudiocontable.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Novedades y licencias de personal.' },
 
-    // ÁREA CONTABLE / AUDITORÍA (5 personas distintas)
-    { id: 'u9', email: 'carlos.benitez@estudiocontable.com', full_name: 'Carlos Benítez', role: 'usuario', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150', notes: 'Senior Contable especializado en Cierres de Balances Anuales.' },
-    { id: 'u10', email: 'diego.morales@estudiocontable.com', full_name: 'Diego Morales', role: 'usuario', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150', notes: 'Auditor Externo de Balances e IGJ.' },
-    { id: 'u11', email: 'paula.rivas@estudiocontable.com', full_name: 'Paula Rivas', role: 'usuario', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=150', notes: 'Analista de Conciliaciones Bancarias y Arqueos.' },
-    { id: 'u12', email: 'federico.silva@estudiocontable.com', full_name: 'Federico Silva', role: 'usuario', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150', notes: 'Junior de Asientos de Cierre y Valorización de Stocks.' },
-    { id: 'u13', email: 'elena.gutierrez@estudiocontable.com', full_name: 'Elena Gutiérrez', role: 'usuario', default_area: 'contable', avatar_url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', notes: 'Asistente de Rúbrica de Libros Contables.' }
+    // CONTABLE (5 personas)
+    { id: 'u9', email: 'perfil9@estudiocontable.com', full_name: 'Perfil 9', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Cierre y auditoría de Balances Anuales.' },
+    { id: 'u10', email: 'perfil10@estudiocontable.com', full_name: 'Perfil 10', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Auditoría externa y trámites IGJ.' },
+    { id: 'u11', email: 'perfil11@estudiocontable.com', full_name: 'Perfil 11', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Conciliaciones bancarias y arqueos.' },
+    { id: 'u12', email: 'perfil12@estudiocontable.com', full_name: 'Perfil 12', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Asientos de cierre y amortizaciones.' },
+    { id: 'u13', email: 'perfil13@estudiocontable.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Rúbrica de libros contables.' }
   ],
   clients: [
     { id: 'c1', cuit: '30-71234567-8', business_name: 'TechCorp Argentina S.A.', tax_condition: 'Responsable Inscripto' },
@@ -65,10 +85,13 @@ let memoryStore = {
     { id: 'c3', cuit: '20-34567890-9', business_name: 'Estudio Creativo Mono', tax_condition: 'Monotributo' }
   ],
   time_entries: [
-    { id: 'e1', user_id: 'u9', entry_date: '2026-08-24', clock_in: '08:00', clock_out: '16:30', status: 'completed', total_worked_hours: 8.5 }
+    { id: 'e1', user_id: 'u1', entry_date: '2026-08-24', clock_in: '08:00', clock_out: '16:30', status: 'completed', total_worked_hours: 8.5 }
   ],
   time_logs: [],
-  tasks: [],
+  tasks: [
+    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 1 (Admin)', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
+    { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: 'Distribuidora del Sur SRL', cuit: '30-68912345-4', assigned_to_name: 'Perfil 6', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
+  ],
   objectives: [
     {
       id: 'o1',
@@ -76,26 +99,31 @@ let memoryStore = {
       start_date: '2026-08-24',
       due_date: '2026-08-31',
       target_time: 'Sprint: 24/08/2026 al 31/08/2026',
-      comments: 'Revisar especialmente la valorización de bienes de cambio y amortizaciones.',
-      user_id: 'u9',
-      assigned_to_name: 'Carlos Benítez',
+      comments: 'Revisar valorización de bienes de cambio.',
+      user_id: 'u1',
+      assigned_to_name: 'Perfil 1 (Admin)',
       status: 'en_proceso',
-      area: 'contable',
+      area: 'impositiva',
       subtasks: [
         { id: 'st1', title: 'Conciliación de saldos bancarios y extractos', completed: true },
         { id: 'st2', title: 'Valorización de bienes de cambio e inventario', completed: true },
-        { id: 'st3', title: 'Cálculo de depreciación y amortizaciones', completed: false },
-        { id: 'st4', title: 'Confección de memoria y notas a los estados contables', completed: false }
+        { id: 'st3', title: 'Cálculo de depreciación y amortizaciones', completed: false }
       ]
     }
+  ],
+  shifts: [
+    { id: 's1', user_id: 'u1', shift_date: '2026-08-24', shift_type: 'trabajo', start_time: '08:00', end_time: '16:30' },
+    { id: 's2', user_id: 'u1', shift_date: '2026-08-25', shift_type: 'trabajo', start_time: '08:00', end_time: '16:30' },
+    { id: 's3', user_id: 'u1', shift_date: '2026-08-30', shift_type: 'franco', start_time: '-', end_time: '-' }
+  ],
+  notifications: [
+    { id: 'n1', user_id: 'u1', title: 'Nueva Tarea Asignada', message: 'Se asignó la tarea "Carga Comprobantes IVA F.2002" en Kanban.', time: 'Hace 10 min', read: false, type: 'task' },
+    { id: 'n2', user_id: 'u1', title: 'Actualización de Objetivo', message: 'El objetivo "Cierre y Auditoría de Balances" pasó a En Proceso.', time: 'Hace 30 min', read: false, type: 'objective' },
+    { id: 'n3', user_id: 'u1', title: 'Turno Programado', message: 'Se asignó jornada de trabajo para el 24/08/2026 (08:00 a 16:30).', time: 'Hace 2 horas', read: true, type: 'calendar' }
   ]
 };
 
-// =====================================================================
-// RUTAS Y ENDPOINTS RESTFUL CON VALIDACIÓN ZOD
-// =====================================================================
-
-// A. CATÁLOGOS Y PERFILES
+// RUTAS API
 app.get('/api/profiles', (req, res) => {
   res.status(200).json({ success: true, profiles: memoryStore.profiles });
 });
@@ -104,10 +132,75 @@ app.get('/api/clients', (req, res) => {
   res.status(200).json({ success: true, clients: memoryStore.clients });
 });
 
-// B. MÓDULO FICHERO & TIME TRACKING
+// NOTIFICACIONES
+app.get('/api/notifications', (req, res) => {
+  const { user_id } = req.query;
+  const userNotifs = user_id
+    ? memoryStore.notifications.filter(n => n.user_id === user_id || !n.user_id)
+    : memoryStore.notifications;
+
+  res.status(200).json({ success: true, notifications: userNotifs });
+});
+
+app.post('/api/notifications/read', (req, res) => {
+  const { id } = req.body;
+  if (id) {
+    const notif = memoryStore.notifications.find(n => n.id === id);
+    if (notif) notif.read = true;
+  } else {
+    memoryStore.notifications.forEach(n => n.read = true);
+  }
+  res.status(200).json({ success: true });
+});
+
+// TURNOS Y CALENDARIO
+app.get('/api/calendar/user-shifts', (req, res) => {
+  const userId = req.query.user_id || 'u1';
+  const userShifts = memoryStore.shifts.filter(s => s.user_id === userId);
+  const userEntries = memoryStore.time_entries.filter(e => e.user_id === userId);
+
+  res.status(200).json({ success: true, user_id: userId, shifts: userShifts, entries: userEntries });
+});
+
+app.post('/api/calendar/shifts', (req, res) => {
+  const { user_id, shift_date, shift_type, start_time, end_time } = req.body;
+
+  let existing = memoryStore.shifts.find(s => s.user_id === user_id && s.shift_date === shift_date);
+  if (!existing) {
+    existing = {
+      id: 's_' + Date.now(),
+      user_id,
+      shift_date,
+      shift_type: shift_type || 'trabajo',
+      start_time: start_time || '08:00',
+      end_time: end_time || '16:30'
+    };
+    memoryStore.shifts.push(existing);
+  } else {
+    existing.shift_type = shift_type;
+    existing.start_time = start_time || '08:00';
+    existing.end_time = end_time || '16:30';
+  }
+
+  memoryStore.notifications.unshift({
+    id: 'n_' + Date.now(),
+    user_id,
+    title: 'Modificación de Turno',
+    message: `Se asignó tipo ${shift_type.toUpperCase()} para el día ${shift_date.split('-').reverse().join('/')}.`,
+    time: 'Ahora',
+    read: false,
+    type: 'calendar'
+  });
+
+  res.status(200).json({ success: true, shift: existing });
+});
+
+// FICHERO Y TIME TRACKING
 app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req, res) => {
-  const { user_id, date, clock_in, clock_out } = req.body;
+  const { user_id, date, clock_in, clock_out, clock_in_logged_at, clock_out_logged_at } = req.body;
   const entryDate = date || '2026-08-24';
+
+  const nowTime = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + ' hs';
 
   let totalHours = 0;
   if (clock_in && clock_out) {
@@ -123,16 +216,28 @@ app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req
       id: 'e_' + Date.now(),
       user_id,
       entry_date: entryDate,
-      clock_in,
-      clock_out,
-      status: 'completed',
+      clock_in: clock_in || null,
+      clock_out: clock_out || null,
+      clock_in_logged_at: clock_in_logged_at || (clock_in ? nowTime : null),
+      clock_out_logged_at: clock_out_logged_at || (clock_out ? nowTime : null),
+      status: clock_out ? 'completed' : 'in_progress',
       total_worked_hours: totalHours
     };
     memoryStore.time_entries.push(entry);
   } else {
-    entry.clock_in = clock_in;
-    entry.clock_out = clock_out;
-    entry.status = 'completed';
+    if (clock_in) {
+      entry.clock_in = clock_in;
+      if (!entry.clock_in_logged_at || clock_in_logged_at) {
+        entry.clock_in_logged_at = clock_in_logged_at || nowTime;
+      }
+    }
+    if (clock_out) {
+      entry.clock_out = clock_out;
+      entry.clock_out_logged_at = clock_out_logged_at || nowTime;
+      entry.status = 'completed';
+    } else {
+      entry.status = 'in_progress';
+    }
     entry.total_worked_hours = totalHours;
   }
 
@@ -141,7 +246,7 @@ app.post('/api/time/clock-range', clockLimiter, validate(clockRangeSchema), (req
 
 app.get('/api/time/tempo', (req, res) => {
   const date = req.query.date || '2026-08-24';
-  const userId = req.query.user_id || 'u9';
+  const userId = req.query.user_id || 'u1';
   const logs = memoryStore.time_logs.filter(l => l.user_id === userId && l.log_date === date);
 
   res.status(200).json({ success: true, date, user_id: userId, logs });
@@ -172,7 +277,7 @@ app.delete('/api/time/tempo/:id', (req, res) => {
   res.status(200).json({ success: true });
 });
 
-// C. MÓDULO KANBAN & BACKLOG
+// KANBAN & BACKLOG
 app.get('/api/areas/:area/tasks', (req, res) => {
   const { area } = req.params;
   const tasks = memoryStore.tasks.filter(t => t.area === area);
@@ -189,13 +294,24 @@ app.post('/api/areas/:area/tasks', (req, res) => {
     area,
     client: client || 'TechCorp Argentina S.A.',
     cuit: cuit || '30-71234567-8',
-    assigned_to_name: assigned_to_name || 'Carlos Benítez',
+    assigned_to_name: assigned_to_name || 'Perfil 1 (Admin)',
     due_date: due_date || '2026-08-30',
     status: 'pendiente',
     priority: priority || 'media'
   };
 
   memoryStore.tasks.push(newTask);
+
+  memoryStore.notifications.unshift({
+    id: 'n_' + Date.now(),
+    user_id: 'u1',
+    title: 'Nueva Tarea Asignada',
+    message: `Se asignó "${title}" en el sector ${area.toUpperCase()} a ${assigned_to_name}.`,
+    time: 'Ahora',
+    read: false,
+    type: 'task'
+  });
+
   res.status(201).json({ success: true, task: newTask });
 });
 
@@ -210,10 +326,20 @@ app.patch('/api/tasks/:id', (req, res) => {
   if (priority) task.priority = priority;
   if (assigned_to_name) task.assigned_to_name = assigned_to_name;
 
+  memoryStore.notifications.unshift({
+    id: 'n_' + Date.now(),
+    user_id: 'u1',
+    title: 'Cambio de Estado Kanban',
+    message: `La tarea "${task.title}" cambió su estado a ${status.toUpperCase()}.`,
+    time: 'Ahora',
+    read: false,
+    type: 'task'
+  });
+
   res.status(200).json({ success: true, task });
 });
 
-// D. MÓDULO OBJETIVOS & SPRINTS
+// OBJETIVOS & SPRINTS
 app.get('/api/objectives', (req, res) => {
   const { user_id, area } = req.query;
   let objectivesList = memoryStore.objectives;
@@ -281,6 +407,17 @@ app.post('/api/objectives', validate(createObjectiveSchema), (req, res) => {
   };
 
   memoryStore.objectives.push(newObj);
+
+  memoryStore.notifications.unshift({
+    id: 'n_' + Date.now(),
+    user_id: targetProfile.id,
+    title: 'Nuevo Objetivo Asignado',
+    message: `Se asignó el objetivo "${title}" para el plazo ${formattedStartDate} al ${formattedDueDate}.`,
+    time: 'Ahora',
+    read: false,
+    type: 'objective'
+  });
+
   res.status(201).json({ success: true, objective: newObj });
 });
 
@@ -292,6 +429,17 @@ app.patch('/api/objectives/:id', validate(updateObjectiveStatusSchema), (req, re
   if (!obj) return res.status(404).json({ success: false, error: 'Objetivo no encontrado', code: 404 });
 
   obj.status = status;
+
+  memoryStore.notifications.unshift({
+    id: 'n_' + Date.now(),
+    user_id: obj.user_id,
+    title: 'Cambio Estado de Objetivo',
+    message: `El objetivo "${obj.title}" cambió su estado a ${status.toUpperCase()}.`,
+    time: 'Ahora',
+    read: false,
+    type: 'objective'
+  });
+
   res.status(200).json({ success: true, objective: obj });
 });
 
@@ -316,7 +464,81 @@ app.patch('/api/objectives/:id/subtasks/:subtaskId', validate(updateSubtaskStatu
   res.status(200).json({ success: true, objective: obj });
 });
 
-// E. AUDITORÍA DE HORAS PARA ADMIN
+// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) CON FICHADOR DE JORNADA Y ACTIVIDADES
+app.get('/api/admin/monthly-summary', (req, res) => {
+  const userId = req.query.user_id || 'u1';
+  const profile = memoryStore.profiles.find(p => p.id === userId) || memoryStore.profiles[0];
+
+  const julyDays = [];
+  for (let d = 1; d <= 31; d++) {
+    const formattedDay = d < 10 ? `0${d}` : `${d}`;
+    const dateStr = `2026-07-${formattedDay}`;
+    const dayOfWeek = new Date(2026, 6, d).getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+    julyDays.push({
+      day_number: d,
+      date_formatted: `${formattedDay}/07/2026`,
+      date_str: dateStr,
+      is_weekend: isWeekend,
+      fichador_ingreso: isWeekend ? '-' : '08:00 hs',
+      fichador_egreso: isWeekend ? '-' : '16:30 hs',
+      worked_hours: isWeekend ? 0.0 : 8.5,
+      client: isWeekend ? 'Día Franco / Fin de Semana' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
+      actividades_jornada: isWeekend ? 'Descanso Semanal Programado' : [
+        `08:00 - 12:00 hs: Liquidación IVA F.2002 y Convenio Multilateral (${formattedDay}/07)`,
+        `13:00 - 16:30 hs: Conciliación Bancaria y Asientos de Cierre (${formattedDay}/07)`
+      ].join(' | ')
+    });
+  }
+
+  const julyObjectives = [
+    {
+      id: 'j1',
+      title: '1. Cierre y Auditoría Anual Estados Contables IGJ 2025',
+      period: '01/07/2026 a 15/07/2026',
+      completion_percentage: 100,
+      status: 'completado',
+      subtasks_completed: 4,
+      subtasks_total: 4,
+      detail: 'Conciliación de saldos, valorización de inventarios, cálculo de amortizaciones y memoria final aprobada.'
+    },
+    {
+      id: 'j2',
+      title: '2. Liquidación DDJJ Impuesto a las Ganancias e IVA F.2002',
+      period: '10/07/2026 a 22/07/2026',
+      completion_percentage: 100,
+      status: 'completado',
+      subtasks_completed: 3,
+      subtasks_total: 3,
+      detail: 'Carga de retenciones CITI, cálculo de VEP y presentación formal en AFIP.'
+    },
+    {
+      id: 'j3',
+      title: '3. Conciliación Bancaria General y Arqueo de Caja Mensual',
+      period: '15/07/2026 a 31/07/2026',
+      completion_percentage: 100,
+      status: 'completado',
+      subtasks_completed: 4,
+      subtasks_total: 4,
+      detail: 'Cierre de extractos bancarios, arqueo de valores en cartera y validación del 100% de saldos.'
+    }
+  ];
+
+  res.status(200).json({
+    success: true,
+    profile,
+    period: '01/07/2026 a 31/07/2026',
+    total_worked_hours: 187.0,
+    target_worked_hours: 160.0,
+    completion_percentage: 100,
+    objectives_count: 3,
+    objectives_completed_count: 3,
+    objectives: julyObjectives,
+    daily_records: julyDays
+  });
+});
+
 app.get('/api/admin/hours-audit', (req, res) => {
   const month = req.query.month || '2026-08';
   const date = req.query.date || '2026-08-24';
@@ -343,7 +565,7 @@ app.get('/api/admin/hours-audit', (req, res) => {
 });
 
 app.get('/api/dashboard/stats', (req, res) => {
-  const userId = req.query.user_id || 'u9';
+  const userId = req.query.user_id || 'u1';
   const month = req.query.month || '2026-08';
 
   const userEntries = memoryStore.time_entries.filter(
@@ -365,9 +587,8 @@ app.get('/api/dashboard/stats', (req, res) => {
   });
 });
 
-// 4. MIDDLEWARE GLOBAL PARA CAPTURA Y MANEJO DE ERRORES
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`🚀 Backend Contable ejecutándose en http://localhost:${PORT} (${env.NODE_ENV})`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Backend Contable escuchando en 0.0.0.0:${PORT} (${env.NODE_ENV})`);
 });
