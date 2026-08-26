@@ -5,10 +5,9 @@ export default function CustomUserSelector({ currentUser, setCurrentUser, profil
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const selectableProfiles = [
-    profiles.find(p => p.role === 'admin') || profiles[0],
-    profiles.find(p => p.role === 'usuario') || profiles[8] || profiles[1]
-  ].filter(Boolean);
+  const selectableProfiles = profiles.filter(
+    p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2'
+  );
 
   useEffect(() => {
     const handleClickOutside = (e) => {

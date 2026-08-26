@@ -22,7 +22,7 @@ export default function AdminObjectivesView({ profiles, activeArea }) {
       .then(data => {
         if (data.progress_per_employee) {
           const filteredProgress = data.progress_per_employee.filter(
-            item => item.profile.default_area === activeArea
+            item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.full_name === 'Perfil 1' || item.profile.full_name === 'Perfil 2'
           );
           setEmployeeProgress(filteredProgress);
 

@@ -37,7 +37,7 @@ export default function Navbar({
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 10000);
+    const interval = setInterval(fetchNotifications, 2000);
     return () => clearInterval(interval);
   }, [currentUser.id]);
 
