@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, Clock, Coffee, Briefcase, Plus, X, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Coffee, Briefcase, Plus, X, CheckCircle2, ShieldAlert, Edit3 } from 'lucide-react';
 import { API_BASE } from '../config';
 
 export default function UserWorkCalendar({ currentUser }) {
@@ -8,14 +8,18 @@ export default function UserWorkCalendar({ currentUser }) {
   const [selectedUser, setSelectedUser] = useState(currentUser.id);
   const [profiles, setProfiles] = useState([]);
 
-  // Modal State for Admin Shift Assignment
+  // Modal State for Shift Assignment
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [targetDate, setTargetDate] = useState('');
+  const [targetDate, setTargetDate] = useState('2026-08-24');
   const [shiftType, setShiftType] = useState('trabajo');
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('16:30');
 
   const isAdmin = currentUser.role === 'admin';
+
+  useEffect(() => {
+    setSelectedUser(currentUser.id);
+  }, [currentUser.id]);
 
   useEffect(() => {
     fetch(`${API_BASE}/api/profiles`)
@@ -48,6 +52,14 @@ export default function UserWorkCalendar({ currentUser }) {
     setEditModalOpen(true);
   };
 
+  const handleOpenNewShiftModal = () => {
+    setTargetDate('2026-08-24');
+    setShiftType('trabajo');
+    setStartTime('08:00');
+    setEndTime('16:30');
+    setEditModalOpen(true);
+  };
+
   const handleSaveShift = (e) => {
     e.preventDefault();
     if (!targetDate) return;
@@ -64,10 +76,17 @@ export default function UserWorkCalendar({ currentUser }) {
       })
     })
       .then(res => res.json())
-      .then(() => {
+      .then((data) => {
+        if (data.shift) {
+          setShifts(prev => {
+            const filtered = prev.filter(s => s.shift_date !== data.shift.shift_date);
+            return [...filtered, data.shift];
+          });
+        }
         setEditModalOpen(false);
         fetchCalendarData();
-      });
+      })
+      .catch(err => console.error(err));
   };
 
   const daysOfWeek = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -102,26 +121,36 @@ export default function UserWorkCalendar({ currentUser }) {
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900">Calendario de Turnos y Días Francos</h2>
-            <p className="text-xs text-slate-500">Agosto 2026 • Programación de jornadas de trabajo y descansos</p>
+            <p className="text-xs text-slate-500">Agosto 2026 • Programación de jornadas de trabajo y descansos ({activeProfile.full_name})</p>
           </div>
         </div>
 
-        {/* Controles de Selección de Usuario para Admin */}
-        <div className="flex items-center gap-3">
+        {/* Controles de Selección de Usuario y Asignación Directa para Admin */}
+        <div className="flex flex-wrap items-center gap-3">
           {isAdmin && (
-            <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
-              <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Ver Perfil:</span>
-              <select
-                className="modern-input text-xs py-1 px-2 font-bold text-slate-800"
-                value={selectedUser}
-                onChange={(e) => setSelectedUser(e.target.value)}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Ver Perfil:</span>
+                <select
+                  className="modern-input text-xs py-1 px-2 font-bold text-slate-800"
+                  value={selectedUser}
+                  onChange={(e) => setSelectedUser(e.target.value)}
+                >
+                  {profiles.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                onClick={handleOpenNewShiftModal}
               >
-                {profiles.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
-                  </option>
-                ))}
-              </select>
+                <Plus className="w-3.5 h-3.5" /> Programar Turno / Franco
+              </button>
             </div>
           )}
 
@@ -140,7 +169,7 @@ export default function UserWorkCalendar({ currentUser }) {
         <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100 text-xs text-indigo-900 flex items-center justify-between">
           <span className="flex items-center gap-2 font-semibold">
             <ShieldAlert className="w-4 h-4 text-indigo-600 shrink-0" />
-            Modo Administrador Activo: Hacé clic en cualquier celda para asignar o modificar turnos/francos de {activeProfile.full_name}.
+            Modo Administrador: Hacé clic en cualquier celda del calendario o usá el botón "Programar Turno / Franco" para modificar la jornada de {activeProfile.full_name}.
           </span>
         </div>
       )}
@@ -234,11 +263,11 @@ export default function UserWorkCalendar({ currentUser }) {
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xl max-w-sm w-full animate-in fade-in">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4 text-indigo-600" /> Asignar Turno / Franco
+                <CalendarIcon className="w-4 h-4 text-indigo-600" /> Programar Turno o Franco
               </h3>
               <button
                 type="button"
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-400 hover:text-slate-700 p-1"
                 onClick={() => setEditModalOpen(false)}
               >
                 <X className="w-5 h-5" />
@@ -247,22 +276,28 @@ export default function UserWorkCalendar({ currentUser }) {
 
             <form onSubmit={handleSaveShift} className="flex flex-col gap-3">
               <div>
-                <label className="text-[11px] text-slate-500 font-semibold block mb-1">Colaborador</label>
-                <input
-                  type="text"
-                  disabled
-                  className="modern-input w-full text-xs bg-slate-100 font-bold"
-                  value={activeProfile.full_name}
-                />
+                <label className="text-[11px] text-slate-500 font-semibold block mb-1">Colaborador Asignado</label>
+                <select
+                  className="modern-input w-full text-xs font-bold text-slate-900"
+                  value={selectedUser}
+                  onChange={(e) => setSelectedUser(e.target.value)}
+                >
+                  {profiles.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name} ({p.default_area.toUpperCase()})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
-                <label className="text-[11px] text-slate-500 font-semibold block mb-1">Fecha</label>
+                <label className="text-[11px] text-slate-500 font-semibold block mb-1">Seleccionar Día</label>
                 <input
-                  type="text"
-                  disabled
-                  className="modern-input w-full text-xs font-mono font-bold bg-slate-100"
-                  value={targetDate.split('-').reverse().join('/')}
+                  type="date"
+                  className="modern-input w-full text-xs font-mono font-bold text-slate-900"
+                  value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                  required
                 />
               </div>
 
@@ -284,7 +319,7 @@ export default function UserWorkCalendar({ currentUser }) {
                     <label className="text-[10px] text-slate-500 font-semibold block mb-1">Hora Inicio</label>
                     <input
                       type="time"
-                      className="modern-input w-full text-xs font-mono text-center"
+                      className="modern-input w-full text-xs font-mono text-center font-bold"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
                     />
@@ -293,7 +328,7 @@ export default function UserWorkCalendar({ currentUser }) {
                     <label className="text-[10px] text-slate-500 font-semibold block mb-1">Hora Fin</label>
                     <input
                       type="time"
-                      className="modern-input w-full text-xs font-mono text-center"
+                      className="modern-input w-full text-xs font-mono text-center font-bold"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
                     />

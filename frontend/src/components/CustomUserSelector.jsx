@@ -27,11 +27,9 @@ export default function CustomUserSelector({ currentUser, setCurrentUser, profil
         className="flex items-center gap-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl px-3 py-1.5 transition duration-150 cursor-pointer"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <img
-          src={currentUser.avatar_url}
-          alt={currentUser.full_name}
-          className="w-7 h-7 rounded-full border border-slate-300 object-cover shrink-0"
-        />
+        <div className="w-7 h-7 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-500 font-bold shrink-0">
+          <User className="w-4 h-4 text-slate-400" />
+        </div>
         <div className="text-left hidden md:block">
           <div className="text-xs font-bold text-slate-900 leading-tight">{currentUser.full_name}</div>
           <div className="text-[10px] text-slate-400 font-mono uppercase">
@@ -62,11 +60,9 @@ export default function CustomUserSelector({ currentUser, setCurrentUser, profil
                 }}
               >
                 <div className="flex items-center gap-2.5">
-                  <img
-                    src={profile.avatar_url}
-                    alt={profile.full_name}
-                    className="w-7 h-7 rounded-full border border-slate-200 object-cover shrink-0"
-                  />
+                  <div className="w-7 h-7 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-500 font-bold shrink-0">
+                    <User className="w-4 h-4 text-slate-400" />
+                  </div>
                   <div>
                     <div className="font-bold text-slate-900 leading-tight">{profile.full_name}</div>
                     <div className="text-[10px] text-slate-400 capitalize">

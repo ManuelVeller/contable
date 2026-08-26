@@ -33,6 +33,12 @@ EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
 
+DO $$ BEGIN
+    CREATE TYPE shift_type_enum AS ENUM ('trabajo', 'franco');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
 -- ---------------------------------------------------------------------
 -- 2. TABLAS REQUERIDAS
 -- ---------------------------------------------------------------------
@@ -99,17 +105,30 @@ CREATE TABLE IF NOT EXISTS public.time_entries (
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
--- F. NOTAS E INDICACIONES DEL EQUIPO
-CREATE TABLE IF NOT EXISTS public.team_notes (
+-- F. TURNOS Y FRANCOS (Calendario Programado por Admin)
+CREATE TABLE IF NOT EXISTS public.shifts (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
-    profile_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    author_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
-    area_id VARCHAR(50) REFERENCES public.areas(id) ON DELETE RESTRICT NOT NULL,
-    content TEXT NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    shift_date DATE NOT NULL,
+    shift_type shift_type_enum DEFAULT 'trabajo' NOT NULL,
+    start_time TIME DEFAULT '08:00',
+    end_time TIME DEFAULT '16:30',
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    CONSTRAINT unique_user_shift_date UNIQUE (user_id, shift_date)
 );
 
--- G. OBJETIVOS Y SPRINTS DE TRABAJO
+-- G. NOTIFICACIONES DEL SISTEMA
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+    notification_type VARCHAR(50) DEFAULT 'system' NOT NULL,
+    read BOOLEAN DEFAULT false NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- H. OBJETIVOS Y SPRINTS DE TRABAJO
 CREATE TABLE IF NOT EXISTS public.objectives (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -124,7 +143,7 @@ CREATE TABLE IF NOT EXISTS public.objectives (
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
--- H. SUB-ACTIVIDADES CHECKLIST DEL OBJETIVO
+-- I. SUB-ACTIVIDADES CHECKLIST DEL OBJETIVO
 CREATE TABLE IF NOT EXISTS public.objective_subtasks (
     id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
     objective_id UUID REFERENCES public.objectives(id) ON DELETE CASCADE NOT NULL,
@@ -142,24 +161,25 @@ CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON public.tasks(assigned_to);
 CREATE INDEX IF NOT EXISTS idx_tasks_client ON public.tasks(client_id);
 CREATE INDEX IF NOT EXISTS idx_time_entries_profile_date ON public.time_entries(profile_id, entry_date);
 CREATE INDEX IF NOT EXISTS idx_time_entries_area ON public.time_entries(area_id);
+CREATE INDEX IF NOT EXISTS idx_shifts_user_date ON public.shifts(user_id, shift_date);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON public.notifications(user_id, read);
 CREATE INDEX IF NOT EXISTS idx_objectives_user_area ON public.objectives(user_id, area_id);
 CREATE INDEX IF NOT EXISTS idx_subtasks_objective ON public.objective_subtasks(objective_id);
 
 -- ---------------------------------------------------------------------
 -- 4. SEGURIDAD ROW LEVEL SECURITY (RLS) Y POLÍTICAS
 -- ---------------------------------------------------------------------
-
--- Habilitación de RLS en todas las tablas
 ALTER TABLE public.areas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.time_entries ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.team_notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.shifts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.objectives ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.objective_subtasks ENABLE ROW LEVEL SECURITY;
 
--- Políticas de RLS para `areas` (Lectura libre a autenticados, modificación solo admin)
+-- Políticas de RLS para `areas`
 CREATE POLICY "Lectura de áreas permitida a autenticados" ON public.areas
     FOR SELECT TO authenticated USING (true);
 
@@ -178,14 +198,6 @@ CREATE POLICY "Usuarios pueden actualizar su propio perfil o Admins todo" ON pub
 CREATE POLICY "Lectura de clientes a autenticados" ON public.clients
     FOR SELECT TO authenticated USING (true);
 
-CREATE POLICY "Inserción/Modificación de clientes restringida a Admin y Senior" ON public.clients
-    FOR ALL TO authenticated USING (
-        EXISTS (
-            SELECT 1 FROM public.profiles 
-            WHERE id = auth.uid() AND role IN ('admin', 'senior')
-        )
-    );
-
 -- Políticas de RLS para `tasks`
 CREATE POLICY "Lectura de tareas por área del colaborador o Admin" ON public.tasks
     FOR SELECT TO authenticated USING (
@@ -203,19 +215,24 @@ CREATE POLICY "Creación/Edición de tareas por miembros del área o Admin" ON p
         )
     );
 
--- Políticas de RLS para `time_entries` (Prevención BOLA/IDOR)
-CREATE POLICY "Usuarios pueden ver sus propios fichajes o Admin los de todos" ON public.time_entries
+-- Políticas de RLS para `shifts`
+CREATE POLICY "Lectura de turnos propia o por Admin" ON public.shifts
     FOR SELECT TO authenticated USING (
-        profile_id = auth.uid() OR EXISTS (
+        user_id = auth.uid() OR EXISTS (
             SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
         )
     );
 
-CREATE POLICY "Usuarios solo pueden registrar/modificar sus propios fichajes" ON public.time_entries
-    FOR INSERT TO authenticated WITH CHECK (profile_id = auth.uid());
+CREATE POLICY "Gestión de turnos exclusiva para Admin" ON public.shifts
+    FOR ALL TO authenticated USING (
+        EXISTS (
+            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
+        )
+    );
 
-CREATE POLICY "Usuarios solo pueden actualizar sus propios fichajes" ON public.time_entries
-    FOR UPDATE TO authenticated USING (profile_id = auth.uid());
+-- Políticas de RLS para `notifications`
+CREATE POLICY "Lectura y modificación de notificaciones propias" ON public.notifications
+    FOR ALL TO authenticated USING (user_id = auth.uid());
 
 -- Políticas de RLS para `objectives`
 CREATE POLICY "Usuarios ven sus propios objetivos o Admins del sector" ON public.objectives
@@ -230,25 +247,6 @@ CREATE POLICY "Creación de objetivos exclusiva para Admin" ON public.objectives
     FOR INSERT TO authenticated WITH CHECK (
         EXISTS (
             SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
-
-CREATE POLICY "Actualización de estado por el asignado o Admin" ON public.objectives
-    FOR UPDATE TO authenticated USING (
-        user_id = auth.uid() OR EXISTS (
-            SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
-
--- Políticas de RLS para `objective_subtasks`
-CREATE POLICY "Acceso a sub-actividades por participantes del objetivo" ON public.objective_subtasks
-    FOR ALL TO authenticated USING (
-        EXISTS (
-            SELECT 1 FROM public.objectives o 
-            WHERE o.id = objective_subtasks.objective_id 
-            AND (o.user_id = auth.uid() OR EXISTS (
-                SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin'
-            ))
         )
     );
 
