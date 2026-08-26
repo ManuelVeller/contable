@@ -7,9 +7,9 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   const [areaFilter, setAreaFilter] = useState('todas');
   const [loading, setLoading] = useState(true);
 
-  // State for July 2026 Monthly Summary Modal
+  // Default a Perfil 2 (u2) para el Resumen Mensual
   const [monthlyModalOpen, setMonthlyModalOpen] = useState(false);
-  const [selectedUserForSummary, setSelectedUserForSummary] = useState(profiles[0]?.id || 'u1');
+  const [selectedUserForSummary, setSelectedUserForSummary] = useState('u2');
   const [monthlySummaryData, setMonthlySummaryData] = useState(null);
 
   // Form for Admin to add task directly to Backlog
@@ -25,7 +25,22 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
     fetch(`${API_BASE}/api/admin/hours-audit?month=2026-08&date=2026-08-24`)
       .then(res => res.json())
       .then(data => {
-        if (data.audit) setAuditData(data.audit);
+        if (data.audit) {
+          const sanitized = data.audit
+            .filter(item => item.profile.id === 'u1' || item.profile.id === 'u2' || item.profile.full_name.includes('Perfil 1') || item.profile.full_name.includes('Perfil 2'))
+            .map(item => {
+              const num = item.profile.id === 'u1' ? 1 : 2;
+              return {
+                ...item,
+                profile: {
+                  ...item.profile,
+                  full_name: `Perfil ${num}`,
+                  email: `perfil${num}@mail.com`
+                }
+              };
+            });
+          setAuditData(sanitized);
+        }
         setLoading(false);
       })
       .catch(err => {
@@ -39,9 +54,15 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   }, []);
 
   const fetchMonthlySummary = (userId) => {
-    fetch(`${API_BASE}/api/admin/monthly-summary?user_id=${userId}`)
+    const targetId = userId || 'u2';
+    fetch(`${API_BASE}/api/admin/monthly-summary?user_id=${targetId}`)
       .then(res => res.json())
       .then(data => {
+        if (data && data.profile) {
+          const num = data.profile.id === 'u1' ? 1 : 2;
+          data.profile.full_name = `Perfil ${num}`;
+          data.profile.email = `perfil${num}@mail.com`;
+        }
         setMonthlySummaryData(data);
       });
   };
@@ -58,17 +79,15 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
 
   const handleAdminCreateBacklogTask = (e) => {
     e.preventDefault();
-    if (!backlogTitle) return;
-
-    const selectedClient = clients.find(c => c.cuit === backlogClientCuit) || clients[0];
+    if (!backlogTitle || !backlogClientText) return;
 
     fetch(`${API_BASE}/api/areas/${backlogArea}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: backlogTitle,
-        client: selectedClient ? selectedClient.business_name : 'Cliente General',
-        cuit: backlogClientCuit,
+        client: backlogClientText,
+        cuit: '30-71234567-8',
         assigned_to_name: backlogAssignee,
         due_date: backlogDueDate,
         priority: backlogPriority
@@ -100,7 +119,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900">Panel de Control & Supervisión Administrador</h2>
             <p className="text-xs text-slate-500">
-              Auditoría de carga de horas diaria/mensual (13 Perfiles totales en el estudio)
+              Auditoría de carga de horas diaria/mensual y control operativo
             </p>
           </div>
         </div>
@@ -118,20 +137,17 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
       </div>
 
       {/* FORMULARIO ADMIN: CARGAR TAREA EN EL BACKLOG */}
-      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-100">
-          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-            <Plus className="w-4 h-4 text-indigo-600" /> Permiso Admin: Cargar Tarea en el Backlog
-          </h3>
-          <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">Asignar a cualquiera de los 13 perfiles</span>
-        </div>
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm">
+        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <Plus className="w-4 h-4 text-indigo-600" /> Cargar Tarea al Backlog del Área
+        </h3>
 
-        <form onSubmit={handleAdminCreateBacklogTask} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-end">
+        <form onSubmit={handleAdminCreateBacklogTask} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-4">
             <label className="text-[11px] text-slate-500 font-semibold block mb-1">Título de la Tarea</label>
             <input
               type="text"
-              placeholder="ej. Auditoría Cierre Balance / Formulario 931..."
+              placeholder="ej. Auditoría Balances Anuales IGJ..."
               className="modern-input w-full text-xs"
               value={backlogTitle}
               onChange={(e) => setBacklogTitle(e.target.value)}
@@ -140,15 +156,15 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           </div>
 
           <div className="md:col-span-2">
-            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Área</label>
+            <label className="text-[11px] text-slate-500 font-semibold block mb-1">Sector Área</label>
             <select
               className="modern-input w-full text-xs capitalize"
               value={backlogArea}
               onChange={(e) => setBacklogArea(e.target.value)}
             >
-              <option value="impositiva">Impositiva (4)</option>
-              <option value="laboral">Laboral (4)</option>
-              <option value="contable">Contable (5)</option>
+              <option value="impositiva">Impositiva</option>
+              <option value="laboral">Laboral</option>
+              <option value="contable">Contable</option>
             </select>
           </div>
 
@@ -160,7 +176,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               onChange={(e) => setBacklogAssignee(e.target.value)}
             >
               {profiles
-                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2'))
                 .map(p => (
                   <option key={p.id} value={p.full_name}>
                     {p.full_name}
@@ -200,49 +216,52 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
         </form>
       </div>
 
-      {/* AUDITORÍA DE CARGA DE HORAS */}
-      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
+      {/* SECCIÓN DE AUDITORÍA Y FILTROS POR ÁREA */}
+      <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-5 shadow-sm flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-indigo-600" />
-            <h3 className="text-sm font-bold text-slate-900">Auditoría de Carga de Horas Diaria & Mensual</h3>
+            <Filter className="w-4 h-4 text-indigo-600" />
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              Auditoría de Horas y Fichado (Fichador & Fichero)
+            </h3>
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
             <button
-              type="button"
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'todas' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-lg border transition ${
+                areaFilter === 'todas'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
               onClick={() => setAreaFilter('todas')}
             >
-              Todas (13)
+              Todas ({auditData.length})
             </button>
-
             <button
-              type="button"
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'impositiva' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-lg border transition ${
+                areaFilter === 'impositiva'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
               onClick={() => setAreaFilter('impositiva')}
             >
               Impositiva ({impositivaCount})
             </button>
-
             <button
-              type="button"
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'laboral' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-lg border transition ${
+                areaFilter === 'laboral'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
               onClick={() => setAreaFilter('laboral')}
             >
               Laboral ({laboralCount})
             </button>
-
             <button
-              type="button"
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                areaFilter === 'contable' ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60 font-bold' : 'text-slate-500'
+              className={`px-3 py-1 rounded-lg border transition ${
+                areaFilter === 'contable'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               }`}
               onClick={() => setAreaFilter('contable')}
             >
@@ -251,17 +270,18 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200/80">
-          <table className="w-full text-left text-xs text-slate-700 min-w-[650px]">
+        {/* TABLA DE AUDITORÍA */}
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700 min-w-[750px]">
             <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
               <tr>
-                <th className="p-3">Perfil</th>
+                <th className="p-3">Perfil / Colaborador</th>
                 <th className="p-3">Área Sector</th>
-                <th className="p-3">Rol</th>
+                <th className="p-3">Rol Acceso</th>
                 <th className="p-3">Fichado Hoy (24/08)</th>
                 <th className="p-3">Horas Hoy</th>
-                <th className="p-3">Acumulado Mes</th>
-                <th className="p-3">% Cumplimiento</th>
+                <th className="p-3">Horas Mes</th>
+                <th className="p-3">% Objetivo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80">
@@ -336,7 +356,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
 
               <button
                 type="button"
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
                 onClick={() => setMonthlyModalOpen(false)}
               >
                 <X className="w-6 h-6" />
@@ -355,7 +375,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                     onChange={(e) => handleUserChangeForSummary(e.target.value)}
                   >
                     {profiles
-                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2'))
                       .map(p => (
                         <option key={p.id} value={p.id}>
                           {p.full_name} ({p.role === 'admin' ? 'Admin' : 'Colaborador'})
@@ -408,7 +428,7 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               {/* SECCIÓN RECUENTO DÍA A DÍA (01/07/2026 A 31/07/2026) */}
               <div>
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" /> Control Diario: Fichador de Jornada & Actividades de Fichero
+                  <Calendar className="w-4 h-4 text-indigo-600" /> Control Diario: Fichador de Jornada & Actividades de Fichero (Perfil 2)
                 </h4>
 
                 <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-80">

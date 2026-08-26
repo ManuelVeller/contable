@@ -303,12 +303,10 @@ app.post('/api/areas/:area/tasks', (req, res) => {
 
   memoryStore.tasks.push(newTask);
 
-  // Buscar perfil asignado para entregar la notificación a su casilla (user_id)
   const targetProfile = memoryStore.profiles.find(
     p => p.full_name === newTask.assigned_to_name || p.id === newTask.assigned_to_name
   ) || memoryStore.profiles.find(p => p.id === 'u2') || memoryStore.profiles[1];
 
-  // 1. Notificación al Perfil Asignado (Perfil 2)
   memoryStore.notifications.unshift({
     id: 'n_' + Date.now() + '_user',
     user_id: targetProfile.id,
@@ -319,7 +317,6 @@ app.post('/api/areas/:area/tasks', (req, res) => {
     type: 'task'
   });
 
-  // 2. Notificación al Admin (Perfil 1) sobre creación de tarea si no es él mismo
   if (targetProfile.id !== 'u1') {
     memoryStore.notifications.unshift({
       id: 'n_' + Date.now() + '_admin',
@@ -347,7 +344,6 @@ app.patch('/api/tasks/:id', (req, res) => {
   if (priority) task.priority = priority;
   if (assigned_to_name) task.assigned_to_name = assigned_to_name;
 
-  // Notificar a todos los perfiles administradores (Perfil 1, Perfil 5) sobre el cambio de estado
   const adminProfiles = memoryStore.profiles.filter(p => p.role === 'admin');
   adminProfiles.forEach(admin => {
     memoryStore.notifications.unshift({
@@ -489,64 +485,88 @@ app.patch('/api/objectives/:id/subtasks/:subtaskId', validate(updateSubtaskStatu
   res.status(200).json({ success: true, objective: obj });
 });
 
-// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) CON FICHADOR DE JORNADA Y ACTIVIDADES
+// RESUMEN MENSUAL JULIO 2026 (01/07/2026 A 31/07/2026) INVENTADO DE PERFIL 2
 app.get('/api/admin/monthly-summary', (req, res) => {
-  const userId = req.query.user_id || 'u1';
-  const profile = memoryStore.profiles.find(p => p.id === userId) || memoryStore.profiles[0];
+  const userId = req.query.user_id || 'u2';
+
+  const profile = {
+    id: 'u2',
+    email: 'perfil2@mail.com',
+    full_name: 'Perfil 2',
+    role: 'usuario',
+    default_area: 'impositiva',
+    notes: 'Liquidación de IVA, Sueldos y Convenio Multilateral.'
+  };
+
+  const sampleActivities = [
+    `08:30 - 12:30 hs: Procesamiento de comprobantes de compras y retenciones CITI | 13:30 - 16:30 hs: Carga de libro IVA Digital y conciliación de alícuotas`,
+    `08:30 - 12:00 hs: Liquidación quincenal CCT Comercio 130/75 | 13:00 - 16:30 hs: Presentación de Formulario 931 AFIP y emisión de VEPs`,
+    `08:30 - 13:00 hs: Confección de Borrador DDJJ IVA F.2002 | 14:00 - 16:30 hs: Cálculo e ingreso de anticipos de Impuesto a las Ganancias`,
+    `08:30 - 12:30 hs: Liquidación Convenio Multilateral Formulario CM03 | 13:30 - 16:30 hs: Conciliación de cuentas corrientes e IIBB`,
+    `08:30 - 12:00 hs: Auditoría de rubros laborales | 13:00 - 16:30 hs: Carga de novedades en Libro Sueldos Digital AFIP`,
+    `08:30 - 13:00 hs: Conciliación bancaria mensual y arqueos | 14:00 - 16:30 hs: Asientos de cierre de mes e informe final`
+  ];
 
   const julyDays = [];
+  let workDayCounter = 0;
+
   for (let d = 1; d <= 31; d++) {
     const formattedDay = d < 10 ? `0${d}` : `${d}`;
     const dateStr = `2026-07-${formattedDay}`;
     const dayOfWeek = new Date(2026, 6, d).getDay();
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
+    if (!isWeekend) {
+      workDayCounter++;
+    }
+
+    const activityText = isWeekend
+      ? 'Día Franco / Descanso Semanal Programado'
+      : sampleActivities[(workDayCounter - 1) % sampleActivities.length];
+
     julyDays.push({
       day_number: d,
       date_formatted: `${formattedDay}/07/2026`,
       date_str: dateStr,
       is_weekend: isWeekend,
-      fichador_ingreso: isWeekend ? '-' : '08:00 hs',
+      fichador_ingreso: isWeekend ? '-' : '08:30 hs',
       fichador_egreso: isWeekend ? '-' : '16:30 hs',
-      worked_hours: isWeekend ? 0.0 : 8.5,
-      client: isWeekend ? 'Día Franco / Fin de Semana' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
-      actividades_jornada: isWeekend ? 'Descanso Semanal Programado' : [
-        `08:00 - 12:00 hs: Liquidación IVA F.2002 y Convenio Multilateral (${formattedDay}/07)`,
-        `13:00 - 16:30 hs: Conciliación Bancaria y Asientos de Cierre (${formattedDay}/07)`
-      ].join(' | ')
+      worked_hours: isWeekend ? 0.0 : 8.0,
+      client: isWeekend ? 'Día Franco / Descanso' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
+      actividades_jornada: activityText
     });
   }
 
   const julyObjectives = [
     {
       id: 'j1',
-      title: '1. Cierre y Auditoría Anual Estados Contables IGJ 2025',
+      title: '1. Liquidación Mensual Impuesto a las Ganancias e IVA F.2002 (Julio 2026)',
       period: '01/07/2026 a 15/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 4,
       subtasks_total: 4,
-      detail: 'Conciliación de saldos, valorización de inventarios, cálculo de amortizaciones y memoria final aprobada.'
+      detail: 'Carga de retenciones CITI, cálculo de VEP y presentación formal en AFIP con 100% de efectividad.'
     },
     {
       id: 'j2',
-      title: '2. Liquidación DDJJ Impuesto a las Ganancias e IVA F.2002',
+      title: '2. Procesamiento Libro Sueldos Digital y F.931 CCT Comercio',
       period: '10/07/2026 a 22/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 3,
       subtasks_total: 3,
-      detail: 'Carga de retenciones CITI, cálculo de VEP y presentación formal en AFIP.'
+      detail: 'Verificación de novedades, liquidación quincenal e ingreso de cargas sociales sin inconsistencias.'
     },
     {
       id: 'j3',
-      title: '3. Conciliación Bancaria General y Arqueo de Caja Mensual',
+      title: '3. Auditoría e Ingresos Brutos Convenio Multilateral CM03',
       period: '15/07/2026 a 31/07/2026',
       completion_percentage: 100,
       status: 'completado',
       subtasks_completed: 4,
       subtasks_total: 4,
-      detail: 'Cierre de extractos bancarios, arqueo de valores en cartera y validación del 100% de saldos.'
+      detail: 'Declaración jurada mensual CM03, atribución de ingresos por jurisdicción y coeficientes unificados aprobados.'
     }
   ];
 
@@ -554,7 +574,7 @@ app.get('/api/admin/monthly-summary', (req, res) => {
     success: true,
     profile,
     period: '01/07/2026 a 31/07/2026',
-    total_worked_hours: 187.0,
+    total_worked_hours: 184.0,
     target_worked_hours: 160.0,
     completion_percentage: 100,
     objectives_count: 3,
