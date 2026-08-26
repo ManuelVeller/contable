@@ -14,9 +14,9 @@ export default function TimeLoggerModule({
   const { total_worked_hours = 0, target_monthly_hours = 160, percentage_completed = 0, today_entry } = stats || {};
 
   const [description, setDescription] = useState('');
+  const [clientNameText, setClientNameText] = useState('TechCorp Argentina S.A.');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('11:00');
-  const [clientCuit, setClientCuit] = useState('30-71234567-8');
 
   const dailyMinutes = logs.reduce((sum, l) => {
     if (!l.start_time || !l.end_time) return sum;
@@ -31,9 +31,7 @@ export default function TimeLoggerModule({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!description || !startTime || !endTime) return;
-
-    const selectedClientObj = clients.find(c => c.cuit === clientCuit) || clients[0];
+    if (!description || !startTime || !endTime || !clientNameText) return;
 
     onAddLog({
       date: selectedDate,
@@ -41,8 +39,8 @@ export default function TimeLoggerModule({
       end_time: endTime,
       description,
       area: activeArea,
-      client_name: selectedClientObj ? selectedClientObj.business_name : 'Cliente General',
-      cuit: clientCuit
+      client_name: clientNameText,
+      cuit: '30-71234567-8'
     });
 
     setDescription('');
@@ -169,7 +167,7 @@ export default function TimeLoggerModule({
         </h3>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end mb-6">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <label className="text-[11px] text-slate-500 block mb-1 font-semibold">Descripción de la Actividad</label>
             <input
               type="text"
@@ -177,6 +175,18 @@ export default function TimeLoggerModule({
               className="modern-input w-full text-xs"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <label className="text-[11px] text-slate-500 block mb-1 font-semibold">Cliente / Empresa</label>
+            <input
+              type="text"
+              placeholder="Escribe el nombre del cliente..."
+              className="modern-input w-full text-xs"
+              value={clientNameText}
+              onChange={(e) => setClientNameText(e.target.value)}
               required
             />
           </div>
@@ -203,12 +213,13 @@ export default function TimeLoggerModule({
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-1 flex justify-end">
             <button
               type="submit"
-              className="modern-btn-primary w-full justify-center text-xs"
+              className="modern-btn-primary w-full justify-center text-xs py-2 px-1"
+              title="Registrar Horas"
             >
-              <Plus className="w-4 h-4" /> Registrar Horas
+              <Plus className="w-4 h-4" />
             </button>
           </div>
         </form>

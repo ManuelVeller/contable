@@ -136,11 +136,13 @@ export default function UserWorkCalendar({ currentUser }) {
                   value={selectedUser}
                   onChange={(e) => setSelectedUser(e.target.value)}
                 >
-                  {profiles.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
-                    </option>
-                  ))}
+                  {profiles
+                    .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                    .map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.full_name} ({p.role === 'admin' ? 'Admin' : 'Colaborador'})
+                      </option>
+                    ))}
                 </select>
               </div>
 

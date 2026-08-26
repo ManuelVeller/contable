@@ -15,8 +15,8 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
   // Form for Admin to add task directly to Backlog
   const [backlogTitle, setBacklogTitle] = useState('');
   const [backlogArea, setBacklogArea] = useState(activeArea || 'impositiva');
-  const [backlogClientCuit, setBacklogClientCuit] = useState(clients[0]?.cuit || '30-71234567-8');
-  const [backlogAssignee, setBacklogAssignee] = useState(profiles[0]?.full_name || 'Perfil 1 (Admin)');
+  const [backlogClientText, setBacklogClientText] = useState('TechCorp Argentina S.A.');
+  const [backlogAssignee, setBacklogAssignee] = useState('Perfil 2');
   const [backlogDueDate, setBacklogDueDate] = useState('2026-08-30');
   const [backlogPriority, setBacklogPriority] = useState('alta');
 
@@ -159,27 +159,26 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
               value={backlogAssignee}
               onChange={(e) => setBacklogAssignee(e.target.value)}
             >
-              {profiles.map(p => (
-                <option key={p.id} value={p.full_name}>
-                  {p.full_name}
-                </option>
-              ))}
+              {profiles
+                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                .map(p => (
+                  <option key={p.id} value={p.full_name}>
+                    {p.full_name}
+                  </option>
+                ))}
             </select>
           </div>
 
           <div className="md:col-span-2">
             <label className="text-[11px] text-slate-500 font-semibold block mb-1">Cliente</label>
-            <select
+            <input
+              type="text"
+              placeholder="Escribe el cliente..."
               className="modern-input w-full text-xs"
-              value={backlogClientCuit}
-              onChange={(e) => setBacklogClientCuit(e.target.value)}
-            >
-              {clients.map(c => (
-                <option key={c.id} value={c.cuit}>
-                  {c.business_name}
-                </option>
-              ))}
-            </select>
+              value={backlogClientText}
+              onChange={(e) => setBacklogClientText(e.target.value)}
+              required
+            />
           </div>
 
           <div className="md:col-span-2">
@@ -355,11 +354,13 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                     value={selectedUserForSummary}
                     onChange={(e) => handleUserChangeForSummary(e.target.value)}
                   >
-                    {profiles.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.full_name} ({p.default_area.substring(0, 3).toUpperCase()})
-                      </option>
-                    ))}
+                    {profiles
+                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                      .map(p => (
+                        <option key={p.id} value={p.id}>
+                          {p.full_name} ({p.role === 'admin' ? 'Admin' : 'Colaborador'})
+                        </option>
+                      ))}
                   </select>
                 </div>
 

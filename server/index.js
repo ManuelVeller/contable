@@ -57,27 +57,27 @@ const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
 
 const AVATAR_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/><path d='M20 8v2'/><path d='M21 9h-2'/></svg>";
 
-// STORE OPERATIVO ANONIMIZADO: "Perfil 1" a "Perfil 13"
+// STORE OPERATIVO ANONIMIZADO: Mails "perfilX@mail.com" y Nombres "Perfil 1" a "Perfil 13"
 let memoryStore = {
   profiles: [
     // IMPOSITIVA (4 personas)
-    { id: 'u1', email: 'perfil1@estudiocontable.com', full_name: 'Perfil 1', role: 'admin', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Supervisión de inspecciones y DDJJ.' },
-    { id: 'u2', email: 'perfil2@estudiocontable.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación de IVA y Convenio Multilateral.' },
-    { id: 'u3', email: 'perfil3@estudiocontable.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Carga de comprobantes e Ingresos Brutos.' },
-    { id: 'u4', email: 'perfil4@estudiocontable.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Regímenes de retención y percepción.' },
+    { id: 'u1', email: 'perfil1@mail.com', full_name: 'Perfil 1', role: 'admin', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Supervisión de inspecciones y DDJJ.' },
+    { id: 'u2', email: 'perfil2@mail.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación de IVA y Convenio Multilateral.' },
+    { id: 'u3', email: 'perfil3@mail.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Carga de comprobantes e Ingresos Brutos.' },
+    { id: 'u4', email: 'perfil4@mail.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Regímenes de retención y percepción.' },
 
     // LABORAL (4 personas)
-    { id: 'u5', email: 'perfil5@estudiocontable.com', full_name: 'Perfil 5', role: 'admin', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Gerencia de RRHH y CCT complejos.' },
-    { id: 'u6', email: 'perfil6@estudiocontable.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación CCT Comercio y UOCRA.' },
-    { id: 'u7', email: 'perfil7@estudiocontable.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
-    { id: 'u8', email: 'perfil8@estudiocontable.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Novedades y licencias de personal.' },
+    { id: 'u5', email: 'perfil5@mail.com', full_name: 'Perfil 5', role: 'admin', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Gerencia de RRHH y CCT complejos.' },
+    { id: 'u6', email: 'perfil6@mail.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación CCT Comercio y UOCRA.' },
+    { id: 'u7', email: 'perfil7@mail.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
+    { id: 'u8', email: 'perfil8@mail.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Novedades y licencias de personal.' },
 
     // CONTABLE (5 personas)
-    { id: 'u9', email: 'perfil9@estudiocontable.com', full_name: 'Perfil 9', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Cierre y auditoría de Balances Anuales.' },
-    { id: 'u10', email: 'perfil10@estudiocontable.com', full_name: 'Perfil 10', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Auditoría externa y trámites IGJ.' },
-    { id: 'u11', email: 'perfil11@estudiocontable.com', full_name: 'Perfil 11', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Conciliaciones bancarias y arqueos.' },
-    { id: 'u12', email: 'perfil12@estudiocontable.com', full_name: 'Perfil 12', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Asientos de cierre y amortizaciones.' },
-    { id: 'u13', email: 'perfil13@estudiocontable.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Rúbrica de libros contables.' }
+    { id: 'u9', email: 'perfil9@mail.com', full_name: 'Perfil 9', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Cierre y auditoría de Balances Anuales.' },
+    { id: 'u10', email: 'perfil10@mail.com', full_name: 'Perfil 10', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Auditoría externa y trámites IGJ.' },
+    { id: 'u11', email: 'perfil11@mail.com', full_name: 'Perfil 11', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Conciliaciones bancarias y arqueos.' },
+    { id: 'u12', email: 'perfil12@mail.com', full_name: 'Perfil 12', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Asientos de cierre y amortizaciones.' },
+    { id: 'u13', email: 'perfil13@mail.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Rúbrica de libros contables.' }
   ],
   clients: [
     { id: 'c1', cuit: '30-71234567-8', business_name: 'TechCorp Argentina S.A.', tax_condition: 'Responsable Inscripto' },
@@ -89,8 +89,8 @@ let memoryStore = {
   ],
   time_logs: [],
   tasks: [
-    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 1', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
-    { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: 'Distribuidora del Sur SRL', cuit: '30-68912345-4', assigned_to_name: 'Perfil 6', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
+    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 2', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
+    { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: 'Distribuidora del Sur SRL', cuit: '30-68912345-4', assigned_to_name: 'Perfil 2', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
   ],
   objectives: [
     {
@@ -100,8 +100,8 @@ let memoryStore = {
       due_date: '2026-08-31',
       target_time: 'Sprint: 24/08/2026 al 31/08/2026',
       comments: 'Revisar valorización de bienes de cambio.',
-      user_id: 'u1',
-      assigned_to_name: 'Perfil 1',
+      user_id: 'u2',
+      assigned_to_name: 'Perfil 2',
       status: 'en_proceso',
       area: 'impositiva',
       subtasks: [
@@ -117,7 +117,7 @@ let memoryStore = {
     { id: 's3', user_id: 'u1', shift_date: '2026-08-30', shift_type: 'franco', start_time: '-', end_time: '-' }
   ],
   notifications: [
-    { id: 'n1', user_id: 'u1', title: 'Nueva Tarea Asignada', message: 'Se asignó la tarea "Carga Comprobantes IVA F.2002" en Kanban.', time: 'Hace 10 min', read: false, type: 'task' },
+    { id: 'n1', user_id: 'u2', title: 'Nueva Tarea Asignada', message: 'Se te asignó la tarea "Carga Comprobantes IVA F.2002" en el área IMPOSITIVA.', time: 'Hace 10 min', read: false, type: 'task' },
     { id: 'n2', user_id: 'u1', title: 'Actualización de Objetivo', message: 'El objetivo "Cierre y Auditoría de Balances" pasó a En Proceso.', time: 'Hace 30 min', read: false, type: 'objective' },
     { id: 'n3', user_id: 'u1', title: 'Turno Programado', message: 'Se asignó jornada de trabajo para el 24/08/2026 (08:00 a 16:30).', time: 'Hace 2 horas', read: true, type: 'calendar' }
   ]
@@ -185,7 +185,7 @@ app.post('/api/calendar/shifts', (req, res) => {
   memoryStore.notifications.unshift({
     id: 'n_' + Date.now(),
     user_id,
-    title: 'Modificación de Turno',
+    title: 'Modificación de Turno / Franco',
     message: `Se asignó tipo ${shift_type.toUpperCase()} para el día ${shift_date.split('-').reverse().join('/')}.`,
     time: 'Ahora',
     read: false,
@@ -263,8 +263,8 @@ app.post('/api/time/tempo', validate(timeLogSchema), (req, res) => {
     end_time,
     description,
     area,
-    client_name,
-    cuit
+    client_name: client_name || 'Cliente Libre',
+    cuit: cuit || '30-00000000-0'
   };
 
   memoryStore.time_logs.push(newLog);
@@ -284,6 +284,7 @@ app.get('/api/areas/:area/tasks', (req, res) => {
   res.status(200).json({ success: true, area, tasks });
 });
 
+// CREACIÓN DE TAREAS Y DESPACHO DE NOTIFICACIONES DIRIGIDAS
 app.post('/api/areas/:area/tasks', (req, res) => {
   const { area } = req.params;
   const { title, client, cuit, assigned_to_name, due_date, priority } = req.body;
@@ -292,9 +293,9 @@ app.post('/api/areas/:area/tasks', (req, res) => {
     id: 't_' + Date.now(),
     title,
     area,
-    client: client || 'TechCorp Argentina S.A.',
-    cuit: cuit || '30-71234567-8',
-    assigned_to_name: assigned_to_name || 'Perfil 1',
+    client: client || 'Cliente Libre',
+    cuit: cuit || '30-00000000-0',
+    assigned_to_name: assigned_to_name || 'Perfil 2',
     due_date: due_date || '2026-08-30',
     status: 'pendiente',
     priority: priority || 'media'
@@ -302,19 +303,39 @@ app.post('/api/areas/:area/tasks', (req, res) => {
 
   memoryStore.tasks.push(newTask);
 
+  // Buscar perfil asignado para entregar la notificación a su casilla (user_id)
+  const targetProfile = memoryStore.profiles.find(
+    p => p.full_name === newTask.assigned_to_name || p.id === newTask.assigned_to_name
+  ) || memoryStore.profiles.find(p => p.id === 'u2') || memoryStore.profiles[1];
+
+  // 1. Notificación al Perfil Asignado (Perfil 2)
   memoryStore.notifications.unshift({
-    id: 'n_' + Date.now(),
-    user_id: 'u1',
+    id: 'n_' + Date.now() + '_user',
+    user_id: targetProfile.id,
     title: 'Nueva Tarea Asignada',
-    message: `Se asignó "${title}" en el sector ${area.toUpperCase()} a ${assigned_to_name}.`,
+    message: `Se te asignó la tarea "${title}" en el sector ${area.toUpperCase()}.`,
     time: 'Ahora',
     read: false,
     type: 'task'
   });
 
+  // 2. Notificación al Admin (Perfil 1) sobre creación de tarea si no es él mismo
+  if (targetProfile.id !== 'u1') {
+    memoryStore.notifications.unshift({
+      id: 'n_' + Date.now() + '_admin',
+      user_id: 'u1',
+      title: 'Tarea Creada y Asignada',
+      message: `Se creó la tarea "${title}" asignada a ${targetProfile.full_name} en el área ${area.toUpperCase()}.`,
+      time: 'Ahora',
+      read: false,
+      type: 'task'
+    });
+  }
+
   res.status(201).json({ success: true, task: newTask });
 });
 
+// ACTUALIZACIÓN DE ESTADO DE TAREAS KANBAN (NOTIFICA A ADMINS)
 app.patch('/api/tasks/:id', (req, res) => {
   const { id } = req.params;
   const { status, priority, assigned_to_name } = req.body;
@@ -326,14 +347,18 @@ app.patch('/api/tasks/:id', (req, res) => {
   if (priority) task.priority = priority;
   if (assigned_to_name) task.assigned_to_name = assigned_to_name;
 
-  memoryStore.notifications.unshift({
-    id: 'n_' + Date.now(),
-    user_id: 'u1',
-    title: 'Cambio de Estado Kanban',
-    message: `La tarea "${task.title}" cambió su estado a ${status.toUpperCase()}.`,
-    time: 'Ahora',
-    read: false,
-    type: 'task'
+  // Notificar a todos los perfiles administradores (Perfil 1, Perfil 5) sobre el cambio de estado
+  const adminProfiles = memoryStore.profiles.filter(p => p.role === 'admin');
+  adminProfiles.forEach(admin => {
+    memoryStore.notifications.unshift({
+      id: 'n_' + Date.now() + '_' + admin.id,
+      user_id: admin.id,
+      title: 'Cambio de Estado en Kanban',
+      message: `La tarea "${task.title}" cambió su estado a ${status.toUpperCase()}.`,
+      time: 'Ahora',
+      read: false,
+      type: 'task'
+    });
   });
 
   res.status(200).json({ success: true, task });
@@ -381,7 +406,7 @@ app.get('/api/objectives', (req, res) => {
 
 app.post('/api/objectives', validate(createObjectiveSchema), (req, res) => {
   const { title, start_date, due_date, comments, user_id, area, subtasks = [] } = req.body;
-  const targetProfile = memoryStore.profiles.find(p => p.id === user_id) || memoryStore.profiles[0];
+  const targetProfile = memoryStore.profiles.find(p => p.id === user_id) || memoryStore.profiles[1];
 
   const formattedStartDate = start_date || '2026-08-24';
   const formattedDueDate = due_date || '2026-08-31';
@@ -412,7 +437,7 @@ app.post('/api/objectives', validate(createObjectiveSchema), (req, res) => {
     id: 'n_' + Date.now(),
     user_id: targetProfile.id,
     title: 'Nuevo Objetivo Asignado',
-    message: `Se asignó el objetivo "${title}" para el plazo ${formattedStartDate} al ${formattedDueDate}.`,
+    message: `Se te asignó el objetivo "${title}" para el plazo ${formattedStartDate} al ${formattedDueDate}.`,
     time: 'Ahora',
     read: false,
     type: 'objective'

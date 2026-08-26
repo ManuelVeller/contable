@@ -7,8 +7,8 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
   const [viewMode, setViewMode] = useState('kanban');
 
   const [newTitle, setNewTitle] = useState('');
-  const [newClientCuit, setNewClientCuit] = useState(clients[0]?.cuit || '30-71234567-8');
-  const [newAssignee, setNewAssignee] = useState(profiles[0]?.full_name || 'Perfil 1 (Admin)');
+  const [newClientText, setNewClientText] = useState('TechCorp Argentina S.A.');
+  const [newAssignee, setNewAssignee] = useState('Perfil 2');
   const [newDueDate, setNewDueDate] = useState('2026-08-30');
   const [newPriority, setNewPriority] = useState('media');
 
@@ -26,17 +26,15 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
 
   const handleCreateTask = (e) => {
     e.preventDefault();
-    if (!newTitle) return;
-
-    const selectedClient = clients.find(c => c.cuit === newClientCuit) || clients[0];
+    if (!newTitle || !newClientText) return;
 
     fetch(`${API_BASE}/api/areas/${activeArea}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: newTitle,
-        client: selectedClient ? selectedClient.business_name : 'Cliente General',
-        cuit: newClientCuit,
+        client: newClientText,
+        cuit: '30-71234567-8',
         assigned_to_name: newAssignee,
         due_date: newDueDate,
         priority: newPriority
@@ -128,18 +126,15 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
           </div>
 
           <div className="md:col-span-3">
-            <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Cliente / CUIT</label>
-            <select
-              className="modern-input w-full text-xs py-1.5 px-2"
-              value={newClientCuit}
-              onChange={(e) => setNewClientCuit(e.target.value)}
-            >
-              {clients.map(c => (
-                <option key={c.id} value={c.cuit}>
-                  {c.business_name}
-                </option>
-              ))}
-            </select>
+            <label className="text-[10px] text-slate-500 font-semibold block mb-0.5">Cliente / Empresa</label>
+            <input
+              type="text"
+              placeholder="Escribe el cliente..."
+              className="modern-input w-full text-xs py-1.5 px-2.5"
+              value={newClientText}
+              onChange={(e) => setNewClientText(e.target.value)}
+              required
+            />
           </div>
 
           <div className="md:col-span-2">
@@ -149,11 +144,13 @@ export default function AreaKanbanBacklog({ activeArea, profiles, clients }) {
               value={newAssignee}
               onChange={(e) => setNewAssignee(e.target.value)}
             >
-              {profiles.map(p => (
-                <option key={p.id} value={p.full_name}>
-                  {p.full_name}
-                </option>
-              ))}
+              {profiles
+                .filter(p => p.id === 'u1' || p.id === 'u2' || p.full_name === 'Perfil 1' || p.full_name === 'Perfil 2')
+                .map(p => (
+                  <option key={p.id} value={p.full_name}>
+                    {p.full_name}
+                  </option>
+                ))}
             </select>
           </div>
 

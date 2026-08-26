@@ -10,19 +10,19 @@ import UserObjectivesKanban from './components/UserObjectivesKanban';
 import { API_BASE } from './config';
 
 const INITIAL_ANONYMOUS_PROFILES = [
-  { id: 'u1', email: 'perfil1@estudiocontable.com', full_name: 'Perfil 1', role: 'admin', default_area: 'impositiva', notes: 'Supervisión de inspecciones y DDJJ.' },
-  { id: 'u2', email: 'perfil2@estudiocontable.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', notes: 'Liquidación de IVA y Convenio Multilateral.' },
-  { id: 'u3', email: 'perfil3@estudiocontable.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', notes: 'Carga de comprobantes e Ingresos Brutos.' },
-  { id: 'u4', email: 'perfil4@estudiocontable.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', notes: 'Regímenes de retención y percepción.' },
-  { id: 'u5', email: 'perfil5@estudiocontable.com', full_name: 'Perfil 5', role: 'admin', default_area: 'laboral', notes: 'Gerencia de RRHH y CCT complejos.' },
-  { id: 'u6', email: 'perfil6@estudiocontable.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', notes: 'Liquidación CCT Comercio y UOCRA.' },
-  { id: 'u7', email: 'perfil7@estudiocontable.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
-  { id: 'u8', email: 'perfil8@estudiocontable.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', notes: 'Novedades y licencias de personal.' },
-  { id: 'u9', email: 'perfil9@estudiocontable.com', full_name: 'Perfil 9', role: 'usuario', default_area: 'contable', notes: 'Cierre y auditoría de Balances Anuales.' },
-  { id: 'u10', email: 'perfil10@estudiocontable.com', full_name: 'Perfil 10', role: 'usuario', default_area: 'contable', notes: 'Auditoría externa y trámites IGJ.' },
-  { id: 'u11', email: 'perfil11@estudiocontable.com', full_name: 'Perfil 11', role: 'usuario', default_area: 'contable', notes: 'Conciliaciones bancarias y arqueos.' },
-  { id: 'u12', email: 'perfil12@estudiocontable.com', full_name: 'Perfil 12', role: 'usuario', default_area: 'contable', notes: 'Asientos de cierre y amortizaciones.' },
-  { id: 'u13', email: 'perfil13@estudiocontable.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', notes: 'Rúbrica de libros contables.' }
+  { id: 'u1', email: 'perfil1@mail.com', full_name: 'Perfil 1', role: 'admin', default_area: 'impositiva', notes: 'Supervisión de inspecciones y DDJJ.' },
+  { id: 'u2', email: 'perfil2@mail.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', notes: 'Liquidación de IVA y Convenio Multilateral.' },
+  { id: 'u3', email: 'perfil3@mail.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', notes: 'Carga de comprobantes e Ingresos Brutos.' },
+  { id: 'u4', email: 'perfil4@mail.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', notes: 'Regímenes de retención y percepción.' },
+  { id: 'u5', email: 'perfil5@mail.com', full_name: 'Perfil 5', role: 'admin', default_area: 'laboral', notes: 'Gerencia de RRHH y CCT complejos.' },
+  { id: 'u6', email: 'perfil6@mail.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', notes: 'Liquidación CCT Comercio y UOCRA.' },
+  { id: 'u7', email: 'perfil7@mail.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
+  { id: 'u8', email: 'perfil8@mail.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', notes: 'Novedades y licencias de personal.' },
+  { id: 'u9', email: 'perfil9@mail.com', full_name: 'Perfil 9', role: 'usuario', default_area: 'contable', notes: 'Cierre y auditoría de Balances Anuales.' },
+  { id: 'u10', email: 'perfil10@mail.com', full_name: 'Perfil 10', role: 'usuario', default_area: 'contable', notes: 'Auditoría externa y trámites IGJ.' },
+  { id: 'u11', email: 'perfil11@mail.com', full_name: 'Perfil 11', role: 'usuario', default_area: 'contable', notes: 'Conciliaciones bancarias y arqueos.' },
+  { id: 'u12', email: 'perfil12@mail.com', full_name: 'Perfil 12', role: 'usuario', default_area: 'contable', notes: 'Asientos de cierre y amortizaciones.' },
+  { id: 'u13', email: 'perfil13@mail.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', notes: 'Rúbrica de libros contables.' }
 ];
 
 export default function App() {
@@ -57,10 +57,11 @@ export default function App() {
       .then(res => res.json())
       .then(data => {
         if (data.profiles && data.profiles.length > 0) {
-          // Sanitización estricta: Garantiza que todo perfil sea "Perfil 1", "Perfil 2", etc.
+          // Sanitización estricta: Nombres "Perfil 1..13" y Mails "perfilX@mail.com"
           const sanitized = data.profiles.map((p, idx) => ({
             ...p,
-            full_name: `Perfil ${idx + 1}`
+            full_name: `Perfil ${idx + 1}`,
+            email: `perfil${idx + 1}@mail.com`
           }));
           setProfiles(sanitized);
           setCurrentUser(sanitized[0]);
