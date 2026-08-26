@@ -62,13 +62,13 @@ const AVATAR_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.or
 let memoryStore = {
   profiles: [
     // IMPOSITIVA (4 personas)
-    { id: 'u1', email: 'perfil1@estudiocontable.com', full_name: 'Perfil 1 (Admin)', role: 'admin', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Supervisión de inspecciones y DDJJ.' },
+    { id: 'u1', email: 'perfil1@estudiocontable.com', full_name: 'Perfil 1', role: 'admin', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Supervisión de inspecciones y DDJJ.' },
     { id: 'u2', email: 'perfil2@estudiocontable.com', full_name: 'Perfil 2', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación de IVA y Convenio Multilateral.' },
     { id: 'u3', email: 'perfil3@estudiocontable.com', full_name: 'Perfil 3', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Carga de comprobantes e Ingresos Brutos.' },
     { id: 'u4', email: 'perfil4@estudiocontable.com', full_name: 'Perfil 4', role: 'usuario', default_area: 'impositiva', avatar_url: AVATAR_PLACEHOLDER, notes: 'Regímenes de retención y percepción.' },
 
     // LABORAL (4 personas)
-    { id: 'u5', email: 'perfil5@estudiocontable.com', full_name: 'Perfil 5 (Admin)', role: 'admin', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Gerencia de RRHH y CCT complejos.' },
+    { id: 'u5', email: 'perfil5@estudiocontable.com', full_name: 'Perfil 5', role: 'admin', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Gerencia de RRHH y CCT complejos.' },
     { id: 'u6', email: 'perfil6@estudiocontable.com', full_name: 'Perfil 6', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Liquidación CCT Comercio y UOCRA.' },
     { id: 'u7', email: 'perfil7@estudiocontable.com', full_name: 'Perfil 7', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Formulario 931 AFIP y Libro Sueldos Digital.' },
     { id: 'u8', email: 'perfil8@estudiocontable.com', full_name: 'Perfil 8', role: 'usuario', default_area: 'laboral', avatar_url: AVATAR_PLACEHOLDER, notes: 'Novedades y licencias de personal.' },
@@ -90,7 +90,7 @@ let memoryStore = {
   ],
   time_logs: [],
   tasks: [
-    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 1 (Admin)', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
+    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 1', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
     { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: 'Distribuidora del Sur SRL', cuit: '30-68912345-4', assigned_to_name: 'Perfil 6', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
   ],
   objectives: [
@@ -102,7 +102,7 @@ let memoryStore = {
       target_time: 'Sprint: 24/08/2026 al 31/08/2026',
       comments: 'Revisar valorización de bienes de cambio.',
       user_id: 'u1',
-      assigned_to_name: 'Perfil 1 (Admin)',
+      assigned_to_name: 'Perfil 1',
       status: 'en_proceso',
       area: 'impositiva',
       subtasks: [
