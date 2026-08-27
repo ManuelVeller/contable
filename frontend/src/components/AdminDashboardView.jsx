@@ -370,25 +370,23 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-slate-700 uppercase">Seleccionar Perfil:</span>
                   <select
-                    className="modern-input text-xs font-bold text-slate-900 py-1.5 px-3"
+                    className="modern-input text-xs font-bold text-slate-900 py-1.5 px-3 cursor-pointer"
                     value={selectedUserForSummary}
                     onChange={(e) => handleUserChangeForSummary(e.target.value)}
                   >
-                    {profiles
-                      .filter(p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3'))
-                      .map(p => (
-                        <option key={p.id} value={p.id}>
-                          {p.full_name} ({p.role === 'admin' ? 'Admin' : 'Colaborador'})
-                        </option>
-                      ))}
+                    <option value="u2">Perfil 2 (Usuario)</option>
+                    <option value="u3">Perfil 3 (Usuario)</option>
                   </select>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs font-mono font-bold">
-                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-lg">
-                    Cumplimiento: 100% OK
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold">
+                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-lg flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Presentismo: 100% (22/22 Días)
                   </span>
                   <span className="bg-indigo-50 text-indigo-800 border border-indigo-200 px-3 py-1 rounded-lg">
+                    Objetivos: 100% Cumplidos (3/3)
+                  </span>
+                  <span className="bg-slate-100 text-slate-800 border border-slate-200 px-3 py-1 rounded-lg">
                     Horas Totales: {monthlySummaryData.total_worked_hours} hs
                   </span>
                 </div>

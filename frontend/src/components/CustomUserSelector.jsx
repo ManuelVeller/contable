@@ -6,7 +6,7 @@ export default function CustomUserSelector({ currentUser, setCurrentUser, profil
   const dropdownRef = useRef(null);
 
   const selectableProfiles = profiles.filter(
-    p => p.id === 'u1' || p.id === 'u2' || p.id === 'u3' || p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2') || p.full_name.includes('Perfil 3')
+    p => p.id === 'u1' || p.id === 'u2' || (p.full_name && (p.full_name.includes('Perfil 1') || p.full_name.includes('Perfil 2')))
   );
 
   useEffect(() => {

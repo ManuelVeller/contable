@@ -80,20 +80,20 @@ let memoryStore = {
     { id: 'u13', email: 'perfil13@mail.com', full_name: 'Perfil 13', role: 'usuario', default_area: 'contable', avatar_url: AVATAR_PLACEHOLDER, notes: 'Rúbrica de libros contables.' }
   ],
   clients: [
-    { id: 'c1', cuit: '30-71234567-8', business_name: 'TechCorp Argentina S.A.', tax_condition: 'Responsable Inscripto' },
+    { id: 'c1', cuit: '30-71234567-8', business_name: 'Cliente General S.A.', tax_condition: 'Responsable Inscripto' },
     { id: 'c2', cuit: '30-68912345-4', business_name: 'Distribuidora del Sur SRL', tax_condition: 'Responsable Inscripto' },
     { id: 'c3', cuit: '20-34567890-9', business_name: 'Estudio Creativo Mono', tax_condition: 'Monotributo' }
   ],
   time_entries: [],
   time_logs: [],
   tasks: [
-    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: 'TechCorp Argentina S.A.', cuit: '30-71234567-8', assigned_to_name: 'Perfil 2', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
-    { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: 'Distribuidora del Sur SRL', cuit: '30-68912345-4', assigned_to_name: 'Perfil 2', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
+    { id: 't1', title: 'Carga Comprobantes IVA F.2002', area: 'impositiva', client: '', cuit: '30-71234567-8', assigned_to_name: 'Perfil 2', due_date: '2026-08-30', status: 'pendiente', priority: 'media' },
+    { id: 't2', title: 'Liquidación Sueldos CCT Comercio', area: 'laboral', client: '', cuit: '30-68912345-4', assigned_to_name: 'Perfil 2', due_date: '2026-08-28', status: 'en_proceso', priority: 'alta' }
   ],
   objectives: [
     {
       id: 'o1',
-      title: 'Cierre y Auditoría de Balances Anuales TechCorp SA',
+      title: 'Cierre y Auditoría de Balances Anuales',
       start_date: '2026-08-24',
       due_date: '2026-08-31',
       target_time: 'Sprint: 24/08/2026 al 31/08/2026',
@@ -261,7 +261,7 @@ app.post('/api/time/tempo', validate(timeLogSchema), (req, res) => {
     end_time,
     description,
     area,
-    client_name: client_name || 'Cliente Libre',
+    client_name: client_name || '',
     cuit: cuit || '30-00000000-0'
   };
 
@@ -291,7 +291,7 @@ app.post('/api/areas/:area/tasks', (req, res) => {
     id: 't_' + Date.now(),
     title,
     area,
-    client: client || 'Cliente Libre',
+    client: client || '',
     cuit: cuit || '30-00000000-0',
     assigned_to_name: assigned_to_name || 'Perfil 2',
     due_date: due_date || '2026-08-30',
@@ -558,7 +558,7 @@ app.get('/api/admin/monthly-summary', (req, res) => {
       fichador_ingreso: isWeekend ? '-' : clockInTime,
       fichador_egreso: isWeekend ? '-' : clockOutTime,
       worked_hours: isWeekend ? 0.0 : 8.0,
-      client: isWeekend ? 'Día Franco / Descanso' : (d % 2 === 0 ? 'TechCorp Argentina S.A.' : 'Distribuidora del Sur SRL'),
+      client: isWeekend ? 'Día Franco / Descanso' : '',
       actividades_jornada: activityText
     });
   }
@@ -600,9 +600,11 @@ app.get('/api/admin/monthly-summary', (req, res) => {
     success: true,
     profile,
     period: '01/07/2026 a 31/07/2026',
-    total_worked_hours: 184.0,
+    total_worked_hours: 176.0,
     target_worked_hours: 160.0,
     completion_percentage: 100,
+    presenteeism_percentage: 100,
+    presenteeism_days_text: '22 / 22 Días Hábiles Fichados (100% Asistencia)',
     objectives_count: 3,
     objectives_completed_count: 3,
     objectives: julyObjectives,
