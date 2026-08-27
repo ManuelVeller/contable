@@ -40,6 +40,12 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState('2026-08-24');
   const [stats, setStats] = useState(null);
   const [tempoData, setTempoData] = useState(null);
+  // Estado local por sesion para garantizar que al recargar la pagina Fichar Jornada arranque de 0
+  const [sessionClockEntry, setSessionClockEntry] = useState(null);
+
+  useEffect(() => {
+    setSessionClockEntry(null);
+  }, [currentUser?.id]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -82,7 +88,12 @@ export default function App() {
 
     fetch(`${API_BASE}/api/dashboard/stats?user_id=${currentUser.id}&month=2026-08`)
       .then(res => res.json())
-      .then(data => setStats(data))
+      .then(data => {
+        setStats({
+          ...data,
+          today_entry: sessionClockEntry
+        });
+      })
       .catch(err => console.error(err));
 
     fetch(`${API_BASE}/api/time/tempo?user_id=${currentUser.id}&date=${selectedDate}`)
@@ -93,10 +104,22 @@ export default function App() {
 
   useEffect(() => {
     loadDashboardData();
-  }, [currentUser?.id, selectedDate]);
+  }, [currentUser?.id, selectedDate, sessionClockEntry]);
 
   const handleClockRangeSubmit = ({ clock_in, clock_out, clock_in_logged_at, clock_out_logged_at }) => {
     if (!currentUser) return;
+
+    const newSessionEntry = {
+      clock_in: clock_in || sessionClockEntry?.clock_in || null,
+      clock_out: clock_out || null,
+      clock_in_logged_at: clock_in_logged_at || sessionClockEntry?.clock_in_logged_at || null,
+      clock_out_logged_at: clock_out_logged_at || null,
+      status: clock_out ? 'completed' : 'in_progress',
+      total_worked_hours: clock_in && clock_out ? 8.0 : 0
+    };
+
+    setSessionClockEntry(newSessionEntry);
+
     fetch(`${API_BASE}/api/time/clock-range`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
