@@ -40,12 +40,8 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState('2026-08-24');
   const [stats, setStats] = useState(null);
   const [tempoData, setTempoData] = useState(null);
-  // Estado local por sesion para garantizar que al recargar la pagina Fichar Jornada arranque de 0
-  const [sessionClockEntry, setSessionClockEntry] = useState(null);
-
-  useEffect(() => {
-    setSessionClockEntry(null);
-  }, [currentUser?.id]);
+  // Ref local por sesion para garantizar respuesta instantanea al fichar y reset a 0 al recargar
+  const sessionClockMapRef = React.useRef({});
 
   useEffect(() => {
     const handlePopState = () => {
@@ -89,9 +85,10 @@ export default function App() {
     fetch(`${API_BASE}/api/dashboard/stats?user_id=${currentUser.id}&month=2026-08`)
       .then(res => res.json())
       .then(data => {
+        const activeEntry = sessionClockMapRef.current[currentUser.id] || null;
         setStats({
           ...data,
-          today_entry: sessionClockEntry
+          today_entry: activeEntry
         });
       })
       .catch(err => console.error(err));
@@ -104,21 +101,28 @@ export default function App() {
 
   useEffect(() => {
     loadDashboardData();
-  }, [currentUser?.id, selectedDate, sessionClockEntry]);
+  }, [currentUser?.id, selectedDate]);
 
   const handleClockRangeSubmit = ({ clock_in, clock_out, clock_in_logged_at, clock_out_logged_at }) => {
     if (!currentUser) return;
 
-    const newSessionEntry = {
-      clock_in: clock_in || sessionClockEntry?.clock_in || null,
+    const prevEntry = sessionClockMapRef.current[currentUser.id] || {};
+    const updatedEntry = {
+      clock_in: clock_in || prevEntry.clock_in || null,
       clock_out: clock_out || null,
-      clock_in_logged_at: clock_in_logged_at || sessionClockEntry?.clock_in_logged_at || null,
+      clock_in_logged_at: clock_in_logged_at || prevEntry.clock_in_logged_at || null,
       clock_out_logged_at: clock_out_logged_at || null,
       status: clock_out ? 'completed' : 'in_progress',
-      total_worked_hours: clock_in && clock_out ? 8.0 : 0
+      total_worked_hours: (clock_in || prevEntry.clock_in) && clock_out ? 8.0 : 0
     };
 
-    setSessionClockEntry(newSessionEntry);
+    sessionClockMapRef.current[currentUser.id] = updatedEntry;
+
+    // Actualización síncrona e inmediata del estado para evitar "amagues" o parpadeos
+    setStats(prevStats => ({
+      ...(prevStats || {}),
+      today_entry: updatedEntry
+    }));
 
     fetch(`${API_BASE}/api/time/clock-range`, {
       method: 'POST',
@@ -131,9 +135,7 @@ export default function App() {
         clock_in_logged_at,
         clock_out_logged_at
       })
-    })
-      .then(res => res.json())
-      .then(() => loadDashboardData());
+    }).catch(err => console.error(err));
   };
 
   const handleAddLog = (newLog) => {

@@ -374,8 +374,8 @@ export default function AdminDashboardView({ activeArea, profiles, clients }) {
                     value={selectedUserForSummary}
                     onChange={(e) => handleUserChangeForSummary(e.target.value)}
                   >
+                    <option value="u1">Perfil 1 (Admin)</option>
                     <option value="u2">Perfil 2 (Usuario)</option>
-                    <option value="u3">Perfil 3 (Usuario)</option>
                   </select>
                 </div>
 
